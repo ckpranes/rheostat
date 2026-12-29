@@ -73,23 +73,28 @@ export function updateEffects(effects, player, dt, inkOpacity) {
     }
   }
 
-  effects.particles = effects.particles.filter((particle) => {
+  let activeParticles = 0;
+  for (const particle of effects.particles) {
     particle.age += dt;
     particle.x += particle.vx * dt;
     particle.y += particle.vy * dt;
     particle.vy += particle.gravity * dt;
-    return particle.age < particle.life && particle.x >= 0 && particle.x <= WORLD_WIDTH;
-  });
+    if (particle.age < particle.life && particle.x >= 0 && particle.x <= WORLD_WIDTH) {
+      effects.particles[activeParticles] = particle;
+      activeParticles += 1;
+    }
+  }
+  effects.particles.length = activeParticles;
 }
 
 export function renderEffects(ctx, effects) {
+  ctx.save();
   for (const particle of effects.particles) {
-    ctx.save();
     ctx.globalAlpha = 1 - particle.age / particle.life;
     ctx.fillStyle = particle.color;
     ctx.beginPath();
     ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
     ctx.fill();
-    ctx.restore();
   }
+  ctx.restore();
 }

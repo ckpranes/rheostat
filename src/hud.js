@@ -6,33 +6,52 @@ function getElement(id) {
   return element;
 }
 
-export function updateHud(state) {
-  getElement("hud-score").textContent = String(state.score);
-  getElement("hud-elapsed").textContent = `${state.elapsed.toFixed(1)} s`;
-  getElement("hud-ink").textContent = `${state.inkRemaining.toFixed(1)} s`;
-  const inkMeter = getElement("hud-ink-meter");
-  inkMeter.style.width = `${(state.inkRemaining / state.inkDuration) * 100}%`;
-  inkMeter.setAttribute("aria-valuenow", state.inkRemaining.toFixed(1));
+function setText(id, value) {
+  const element = getElement(id);
+  if (element.textContent !== value) {
+    element.textContent = value;
+  }
+}
 
-  getElement("hud-resistance").textContent = `${state.rheostat.resistance} Ω`;
+export function updateHud(state) {
+  setText("hud-score", String(state.score));
+  setText("hud-elapsed", `${state.elapsed.toFixed(1)} s`);
+  setText("hud-ink", `${state.inkRemaining.toFixed(1)} s`);
+  const inkMeter = getElement("hud-ink-meter");
+  const inkWidth = `${(state.inkRemaining / state.inkDuration) * 100}%`;
+  if (inkMeter.style.width !== inkWidth) inkMeter.style.width = inkWidth;
+  const inkValue = state.inkRemaining.toFixed(1);
+  if (inkMeter.getAttribute("aria-valuenow") !== inkValue) {
+    inkMeter.setAttribute("aria-valuenow", inkValue);
+  }
+
+  setText("hud-resistance", `${state.rheostat.resistance} Ω`);
   const resistanceMeter = getElement("hud-resistance-meter");
-  resistanceMeter.style.width = `${state.rheostat.resistance}%`;
-  resistanceMeter.setAttribute("aria-valuenow", String(state.rheostat.resistance));
+  const resistanceWidth = `${state.rheostat.resistance}%`;
+  if (resistanceMeter.style.width !== resistanceWidth) {
+    resistanceMeter.style.width = resistanceWidth;
+  }
+  const resistanceValue = String(state.rheostat.resistance);
+  if (resistanceMeter.getAttribute("aria-valuenow") !== resistanceValue) {
+    resistanceMeter.setAttribute("aria-valuenow", resistanceValue);
+  }
 
   const speed = state.machineSpeedScale;
-  getElement("hud-speed").textContent = `${speed > 0 ? "+" : ""}${speed.toFixed(2)}×`;
+  setText("hud-speed", `${speed > 0 ? "+" : ""}${speed.toFixed(2)}×`);
   const speedMeter = getElement("hud-speed-meter");
   const speedWidth = `${(Math.abs(speed) / 4) * 100}%`;
-  speedMeter.style.width = speedWidth;
-  speedMeter.style.left = speed < 0 ? `calc(50% - ${speedWidth})` : "50%";
+  const speedLeft = speed < 0 ? `calc(50% - ${speedWidth})` : "50%";
+  if (speedMeter.style.width !== speedWidth) speedMeter.style.width = speedWidth;
+  if (speedMeter.style.left !== speedLeft) speedMeter.style.left = speedLeft;
   speedMeter.classList.toggle("reverse", speed < 0);
-  getElement("hud-safety").textContent = state.safetyActive
-    ? "Safety interlock active — stopped"
-    : "Safety interlock clear";
+  setText(
+    "hud-safety",
+    state.safetyActive ? "Safety interlock active — stopped" : "Safety interlock clear"
+  );
 
   const completed = state.puzzleProgress.filter(Boolean).length;
-  getElement("hud-level-name").textContent = `Level ${state.levelId} progress`;
-  getElement("hud-progress-count").textContent = `${completed}/${state.level.tasks.length}`;
+  setText("hud-level-name", `Level ${state.levelId} progress`);
+  setText("hud-progress-count", `${completed}/${state.level.tasks.length}`);
   const checkpointList = getElement("hud-checkpoints");
   if (checkpointList.children.length !== state.level.tasks.length) {
     while (checkpointList.firstChild) {
@@ -45,7 +64,9 @@ export function updateHud(state) {
     }
   }
   Array.from(checkpointList.children).forEach((item, index) => {
-    item.textContent = state.level.tasks[index].label;
+    if (item.textContent !== state.level.tasks[index].label) {
+      item.textContent = state.level.tasks[index].label;
+    }
     item.classList.toggle("complete", state.puzzleProgress[index]);
   });
   const nextStep = state.puzzleProgress.indexOf(false);
@@ -70,7 +91,7 @@ export function updateHud(state) {
             "Reverse the rheostat, then make the final transfer.",
             "Reach the elevated exit ledge.",
           ][nextStep];
-  getElement("tutorial-tip").textContent = tip;
+  setText("tutorial-tip", tip);
 
   document.querySelectorAll(".level-select button[data-level]").forEach((button) => {
     const levelId = Number(button.dataset.level);
@@ -81,7 +102,7 @@ export function updateHud(state) {
     button.disabled = levelId > state.unlockedLevel;
     button.setAttribute("aria-pressed", String(levelId === state.levelId));
   });
-  getElement("start-game").textContent = `Start ${state.level.title.replace(/^Level [IVX]+ — /, "")}`;
+  setText("start-game", `Start ${state.level.title.replace(/^Level [IVX]+ — /, "")}`);
   const nextLevelButton = getElement("level-next");
   nextLevelButton.hidden = !state.levelComplete || state.levelId >= state.maxLevel;
   if (!nextLevelButton.hidden) {
@@ -89,6 +110,6 @@ export function updateHud(state) {
   }
   const restartButton = getElement("game-restart");
   restartButton.hidden = !state.gameOver && !state.levelComplete;
-  restartButton.textContent = state.levelComplete ? "Replay level" : "Restart level";
-  getElement("paused-level").textContent = String(state.levelId);
+  setText("game-restart", state.levelComplete ? "Replay level" : "Restart level");
+  setText("paused-level", String(state.levelId));
 }

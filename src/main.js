@@ -75,6 +75,7 @@ const state = {
   paused: false,
   transitionAlpha: 0,
   effects: createEffects(),
+  hudUpdateTimer: 0,
   fps: 0,
   fpsTimer: 0,
   frameCount: 0,
@@ -89,6 +90,7 @@ function resizeCanvas() {
 }
 
 function refreshHud() {
+  state.hudUpdateTimer = 0;
   updateHud({ ...state, inkDuration: INK_DURATION });
 }
 
@@ -155,6 +157,7 @@ function startGame() {
   state.transitionAlpha = 1;
   state.lastTime = performance.now();
   renderScreens();
+  canvas.focus();
 }
 
 function returnToMainMenu() {
@@ -162,6 +165,7 @@ function returnToMainMenu() {
   state.paused = false;
   state.running = false;
   renderScreens();
+  document.getElementById("start-game").focus();
 }
 
 function selectLevel(levelId, startImmediately = true) {
@@ -210,6 +214,7 @@ function selectLevel(levelId, startImmediately = true) {
 
 function update(dt) {
   state.elapsed += dt;
+  state.hudUpdateTimer += dt;
   state.transitionAlpha = Math.max(0, state.transitionAlpha - dt * 2.5);
   state.inkRemaining = Math.max(0, state.inkRemaining - dt);
   state.inkOpacity = 0.22 + 0.78 * (state.inkRemaining / INK_DURATION);
@@ -243,7 +248,9 @@ function update(dt) {
     state.gameOver = true;
     state.running = false;
   }
-  refreshHud();
+  if (state.hudUpdateTimer >= 0.1 || state.gameOver || state.levelComplete) {
+    refreshHud();
+  }
 }
 
 function render() {
@@ -280,9 +287,11 @@ function render() {
       ? "GAME OVER — R: Restart  •  T: Re-ink"
       : state.levelComplete
         ? "LEVEL COMPLETE — R: Replay  •  N: Next level"
-      : state.running
-        ? "A/D: Move  •  W/Space: Jump  •  Drag Dial or Q/E: Speed  •  R: Reset  •  P: Pause"
-        : "PAUSED — P: Resume",
+        : state.mainMenu
+          ? "MAIN MENU — Choose a level and start"
+          : state.paused
+            ? "PAUSED — P / Esc: Resume"
+            : "A/D: Move  •  W/Space: Jump  •  Drag Dial or Q/E: Speed  •  R: Reset  •  P: Pause",
     36,
     WORLD_HEIGHT - 16
   );
@@ -346,6 +355,11 @@ function togglePause() {
   state.paused = !state.running;
   renderScreens();
   state.lastTime = performance.now();
+  if (state.paused) {
+    document.getElementById("resume-game").focus();
+  } else {
+    canvas.focus();
+  }
 }
 
 window.addEventListener("keydown", (event) => {

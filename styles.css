@@ -67,6 +67,12 @@ body {
   transform: translateY(-1px);
 }
 
+.level-select button:focus-visible,
+.screen-panel button:focus-visible {
+  outline: 3px solid #f0cf88;
+  outline-offset: 2px;
+}
+
 .level-select button[aria-pressed="true"] {
   background: #8d682b;
   color: #fff3d4;
@@ -120,12 +126,12 @@ body {
 }
 
 .screen-overlay {
-  position: absolute;
+  position: fixed;
   inset: 0;
+  z-index: 10;
   display: grid;
   place-items: center;
   padding: 16px;
-  border-radius: 10px;
   background: rgba(28, 22, 17, 0.76);
   backdrop-filter: blur(3px);
   animation: screen-arrive 180ms ease-out;
@@ -392,5 +398,16 @@ body {
 
   .hud-card {
     padding: 6px 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }
