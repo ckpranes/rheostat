@@ -1,3 +1,5 @@
+// Phase 8: Gear proximity detection for the machine safety interlock
+
 function overlaps(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }

@@ -40,7 +40,7 @@ function overlaps(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
 
-export function updatePlayer(player, input, dt, conveyorSpeedScale = 1, gears = []) {
+export function updatePlayer(player, input, dt, conveyorSpeedScale = 1) {
   // Horizontal input & acceleration / friction physics
   const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   if (moveDir !== 0) {

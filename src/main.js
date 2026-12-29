@@ -97,7 +97,11 @@ function render() {
     64
   );
   ctx.fillStyle = state.inkRemaining <= 15 ? "#a12f22" : "rgba(63, 42, 21, 0.82)";
+  if (state.inkRemaining <= 15 && !state.gameOver) {
+    ctx.globalAlpha = 0.65 + 0.35 * Math.sin(state.elapsed * 8);
+  }
   ctx.fillText(`INK: ${state.inkRemaining.toFixed(1)}s`, 650, 44);
+  ctx.globalAlpha = 1;
   ctx.fillStyle = "rgba(63, 42, 21, 0.72)";
   ctx.fillText(
     state.gameOver
