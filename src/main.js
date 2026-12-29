@@ -16,6 +16,7 @@ const input = {
   left: false,
   right: false,
   jumpPressed: false,
+  jumpHeld: false,
 };
 
 const state = {
@@ -110,6 +111,7 @@ window.addEventListener("keydown", (event) => {
     event.code === "KeyW"
   ) {
     event.preventDefault();
+    input.jumpHeld = true;
     if (!event.repeat) {
       input.jumpPressed = true;
     }
@@ -121,6 +123,12 @@ window.addEventListener("keyup", (event) => {
     input.left = false;
   } else if (event.code === "ArrowRight" || event.code === "KeyD") {
     input.right = false;
+  } else if (
+    event.code === "Space" ||
+    event.code === "ArrowUp" ||
+    event.code === "KeyW"
+  ) {
+    input.jumpHeld = false;
   }
 });
 
