@@ -24,6 +24,7 @@ const state = {
   lastTime: 0,
   elapsed: 0,
   envTime: 0,
+  conveyorSpeedScale: 1,
   fps: 0,
   fpsTimer: 0,
   frameCount: 0,
@@ -40,7 +41,7 @@ function resizeCanvas() {
 function update(dt) {
   state.elapsed += dt;
   updateEnvironment(state, dt);
-  updatePlayer(state.player, input, dt);
+  updatePlayer(state.player, input, dt, state.conveyorSpeedScale);
 }
 
 function render() {
@@ -57,7 +58,7 @@ function render() {
   ctx.fillStyle = "rgba(63, 42, 21, 0.72)";
   ctx.fillText(
     state.running
-      ? "A/D or Arrows: Move  •  W/Up/Space: Jump  •  P: Pause"
+      ? "A/D or Arrows: Move  •  W/Up/Space: Jump  •  Q/E: Speed  •  R: Reset  •  P: Pause"
       : "PAUSED — P: Resume",
     36,
     WORLD_HEIGHT - 16
@@ -98,6 +99,19 @@ window.addEventListener("keydown", (event) => {
   if (event.code === "KeyP") {
     event.preventDefault();
     togglePause();
+    return;
+  }
+
+  if (event.code === "KeyQ" || event.code === "BracketLeft") {
+    state.conveyorSpeedScale = Math.max(-2, Math.round((state.conveyorSpeedScale - 0.25) * 100) / 100);
+    return;
+  }
+  if (event.code === "KeyE" || event.code === "BracketRight") {
+    state.conveyorSpeedScale = Math.min(2, Math.round((state.conveyorSpeedScale + 0.25) * 100) / 100);
+    return;
+  }
+  if (event.code === "KeyR") {
+    state.conveyorSpeedScale = 1;
     return;
   }
 

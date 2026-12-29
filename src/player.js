@@ -40,7 +40,7 @@ function overlaps(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
 
-export function updatePlayer(player, input, dt) {
+export function updatePlayer(player, input, dt, conveyorSpeedScale = 1) {
   // Horizontal input & acceleration / friction physics
   const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   if (moveDir !== 0) {
@@ -90,7 +90,9 @@ export function updatePlayer(player, input, dt) {
   player.vy = Math.min(player.vy + GRAVITY * dt, MAX_FALL_SPEED);
 
   // Horizontal movement + conveyor carry + solid platform collision
-  const conveyorVx = player.onConveyor ? player.onConveyor.speed * player.onConveyor.dir : 0;
+  const conveyorVx = player.onConveyor
+    ? player.onConveyor.speed * player.onConveyor.dir * conveyorSpeedScale
+    : 0;
   player.x += (player.vx + conveyorVx) * dt;
 
   for (const p of platforms) {

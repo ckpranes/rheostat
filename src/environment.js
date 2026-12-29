@@ -13,9 +13,9 @@ export const platforms = [
 ];
 
 export const conveyors = [
-  { x: 90, y: 444, w: 320, h: 20, speed: 65, dir: 1 },
-  { x: 550, y: 444, w: 320, h: 20, speed: 65, dir: -1 },
-  { x: 340, y: 368, w: 280, h: 18, speed: 80, dir: 1 },
+  { x: 90, y: 444, w: 320, h: 20, speed: 65, dir: 1, offset: 0 },
+  { x: 550, y: 444, w: 320, h: 20, speed: 65, dir: -1, offset: 0 },
+  { x: 340, y: 368, w: 280, h: 18, speed: 80, dir: 1, offset: 0 },
 ];
 
 const scenery = {
@@ -132,7 +132,11 @@ export function initEnvironment() {
 }
 
 export function updateEnvironment(state, dt) {
-  state.envTime = (state.envTime || 0) + dt;
+  const speedScale = state.conveyorSpeedScale ?? 1;
+  state.envTime = (state.envTime || 0) + dt * speedScale;
+  for (const c of conveyors) {
+    c.offset = ((c.offset + dt * c.speed * c.dir * speedScale) % 24 + 24) % 24;
+  }
 }
 
 function drawGear(ctx, gear, angle) {
@@ -235,7 +239,7 @@ function renderPlatforms(ctx) {
   }
 }
 
-function renderConveyors(ctx, envTime) {
+function renderConveyors(ctx, speedScale) {
   for (const c of conveyors) {
     const r = c.h / 2;
 
@@ -252,13 +256,13 @@ function renderConveyors(ctx, envTime) {
     ctx.clip();
 
     const spacing = 24;
-    const offset = ((envTime * c.speed * c.dir) % spacing + spacing) % spacing;
-    ctx.strokeStyle = "#d9a959";
+    const effectiveDir = c.dir * (speedScale === 0 ? 1 : Math.sign(speedScale));
+    ctx.strokeStyle = speedScale === 0 ? "#8e7b62" : "#d9a959";
     ctx.lineWidth = 2;
 
-    for (let x = c.x - spacing + offset; x < c.x + c.w + spacing; x += spacing) {
+    for (let x = c.x - spacing + c.offset; x < c.x + c.w + spacing; x += spacing) {
       const midY = c.y + c.h / 2;
-      const tip = c.dir > 0 ? 5 : -5;
+      const tip = effectiveDir > 0 ? 5 : -5;
       ctx.beginPath();
       ctx.moveTo(x - tip, midY - 4);
       ctx.lineTo(x + tip, midY);
@@ -287,12 +291,50 @@ function renderConveyors(ctx, envTime) {
   }
 }
 
+function renderRheostatGauge(ctx, speedScale) {
+  const gx = WORLD_WIDTH - 210;
+  const gy = 30;
+  const gw = 170;
+  const gh = 16;
+
+  ctx.fillStyle = "#3f2a15";
+  ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+  ctx.fillText(`RHEOSTAT: ${speedScale.toFixed(2)}x`, gx, gy - 6);
+
+  // Track
+  ctx.fillStyle = "rgba(66, 52, 40, 0.25)";
+  ctx.strokeStyle = "#3f2a15";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(gx, gy, gw, gh, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  // Center zero tick
+  const midX = gx + gw / 2;
+  ctx.beginPath();
+  ctx.moveTo(midX, gy - 2);
+  ctx.lineTo(midX, gy + gh + 2);
+  ctx.stroke();
+
+  // Slider knob mapped from [-2, 2] to [gx + 8, gx + gw - 8]
+  const t = (speedScale + 2) / 4;
+  const knobX = gx + 8 + t * (gw - 16);
+  ctx.fillStyle = speedScale === 0 ? "#8e7b62" : "#b5482f";
+  ctx.beginPath();
+  ctx.arc(knobX, gy + gh / 2, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+}
+
 export function renderEnvironment(ctx, state) {
   if (!parchmentCanvas) {
     initEnvironment();
   }
+  const speedScale = state.conveyorSpeedScale ?? 1;
   ctx.drawImage(parchmentCanvas, 0, 0);
   renderScenery(ctx, state.envTime || 0);
   renderPlatforms(ctx);
-  renderConveyors(ctx, state.envTime || 0);
+  renderConveyors(ctx, speedScale);
+  renderRheostatGauge(ctx, speedScale);
 }
