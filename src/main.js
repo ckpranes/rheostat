@@ -6,6 +6,14 @@ import {
   renderEnvironment,
 } from "./environment.js";
 import { createPlayer, updatePlayer, renderPlayer } from "./player.js";
+import {
+  createRheostat,
+  isPointInDial,
+  setResistanceFromPoint,
+  resistanceToSpeedScale,
+  speedScaleToResistance,
+  renderRheostatDial,
+} from "./rheostat.js";
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -25,6 +33,7 @@ const state = {
   elapsed: 0,
   envTime: 0,
   conveyorSpeedScale: 1,
+  rheostat: createRheostat(),
   fps: 0,
   fpsTimer: 0,
   frameCount: 0,
@@ -49,6 +58,7 @@ function render() {
 
   renderEnvironment(ctx, state);
   renderPlayer(ctx, state.player, state.elapsed);
+  renderRheostatDial(ctx, state.rheostat, state.conveyorSpeedScale);
 
   // Minimal ink HUD readout
   ctx.fillStyle = "#3f2a15";
@@ -58,7 +68,7 @@ function render() {
   ctx.fillStyle = "rgba(63, 42, 21, 0.72)";
   ctx.fillText(
     state.running
-      ? "A/D or Arrows: Move  •  W/Up/Space: Jump  •  Q/E: Speed  •  R: Reset  •  P: Pause"
+      ? "A/D: Move  •  W/Space: Jump  •  Drag Dial or Q/E: Speed  •  R: Reset  •  P: Pause"
       : "PAUSED — P: Resume",
     36,
     WORLD_HEIGHT - 16
@@ -104,14 +114,17 @@ window.addEventListener("keydown", (event) => {
 
   if (event.code === "KeyQ" || event.code === "BracketLeft") {
     state.conveyorSpeedScale = Math.max(-2, Math.round((state.conveyorSpeedScale - 0.25) * 100) / 100);
+    state.rheostat.resistance = speedScaleToResistance(state.conveyorSpeedScale);
     return;
   }
   if (event.code === "KeyE" || event.code === "BracketRight") {
     state.conveyorSpeedScale = Math.min(2, Math.round((state.conveyorSpeedScale + 0.25) * 100) / 100);
+    state.rheostat.resistance = speedScaleToResistance(state.conveyorSpeedScale);
     return;
   }
   if (event.code === "KeyR") {
     state.conveyorSpeedScale = 1;
+    state.rheostat.resistance = speedScaleToResistance(state.conveyorSpeedScale);
     return;
   }
 
@@ -145,6 +158,50 @@ window.addEventListener("keyup", (event) => {
     input.jumpHeld = false;
   }
 });
+
+function toLogicalCoords(event) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: ((event.clientX - rect.left) / rect.width) * WORLD_WIDTH,
+    y: ((event.clientY - rect.top) / rect.height) * WORLD_HEIGHT,
+  };
+}
+
+canvas.addEventListener("pointerdown", (event) => {
+  const pt = toLogicalCoords(event);
+  if (isPointInDial(pt.x, pt.y)) {
+    state.rheostat.dragging = true;
+    canvas.setPointerCapture(event.pointerId);
+    setResistanceFromPoint(state.rheostat, pt.x, pt.y);
+    state.conveyorSpeedScale = resistanceToSpeedScale(state.rheostat.resistance);
+  }
+});
+
+canvas.addEventListener("pointermove", (event) => {
+  const pt = toLogicalCoords(event);
+  state.rheostat.hovered = isPointInDial(pt.x, pt.y);
+  canvas.style.cursor = state.rheostat.hovered || state.rheostat.dragging ? "grab" : "default";
+  if (state.rheostat.dragging) {
+    canvas.style.cursor = "grabbing";
+    setResistanceFromPoint(state.rheostat, pt.x, pt.y);
+    state.conveyorSpeedScale = resistanceToSpeedScale(state.rheostat.resistance);
+  }
+});
+
+canvas.addEventListener("pointerup", () => {
+  state.rheostat.dragging = false;
+  canvas.style.cursor = state.rheostat.hovered ? "grab" : "default";
+});
+
+canvas.addEventListener("wheel", (event) => {
+  const pt = toLogicalCoords(event);
+  if (isPointInDial(pt.x, pt.y)) {
+    event.preventDefault();
+    const step = event.deltaY > 0 ? 5 : -5;
+    state.rheostat.resistance = Math.max(0, Math.min(100, state.rheostat.resistance + step));
+    state.conveyorSpeedScale = resistanceToSpeedScale(state.rheostat.resistance);
+  }
+}, { passive: false });
 
 window.addEventListener("resize", resizeCanvas);
 
