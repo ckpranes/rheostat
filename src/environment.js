@@ -5,19 +5,13 @@ export const WORLD_HEIGHT = 540;
 
 export const platforms = [
   { x: 40, y: 468, w: 880, h: 32, style: "timber" },
-  { x: 70, y: 342, w: 200, h: 20, style: "brass" },
-  { x: 380, y: 274, w: 200, h: 20, style: "timber" },
-  { x: 690, y: 342, w: 200, h: 20, style: "brass" },
-  { x: 210, y: 184, w: 150, h: 18, style: "brass" },
-  { x: 600, y: 184, w: 150, h: 18, style: "brass" },
+  { x: 380, y: 342, w: 200, h: 20, style: "brass" },
 ];
 
-export const puzzleCheckpoints = [platforms[1], platforms[2], platforms[3]];
+export const tutorialLedge = platforms[1];
 
 export const conveyors = [
   { x: 90, y: 444, w: 320, h: 20, speed: 65, dir: 1, offset: 0 },
-  { x: 550, y: 444, w: 320, h: 20, speed: 65, dir: -1, offset: 0 },
-  { x: 340, y: 368, w: 280, h: 18, speed: 80, dir: 1, offset: 0 },
 ];
 
 const scenery = {
@@ -184,7 +178,7 @@ function renderScenery(ctx) {
   ctx.fillStyle = "rgba(74, 49, 25, 0.65)";
   ctx.font = "italic 16px Georgia, 'Times New Roman', serif";
   ctx.textAlign = "center";
-  ctx.fillText("Plate II — Rheostat Manuscript Works", WORLD_WIDTH / 2, 48);
+  ctx.fillText("Level I — Rheostat Tutorial", WORLD_WIDTH / 2, 48);
   ctx.textAlign = "left";
 }
 

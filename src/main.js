@@ -4,7 +4,7 @@ import {
   initEnvironment,
   updateEnvironment,
   renderEnvironment,
-  puzzleCheckpoints,
+  tutorialLedge,
 } from "./environment.js";
 import { createPlayer, updatePlayer, renderPlayer } from "./player.js";
 import {
@@ -60,22 +60,29 @@ function resizeCanvas() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
+function refreshHud() {
+  updateHud({ ...state, inkDuration: INK_DURATION });
+}
+
 function update(dt) {
   state.elapsed += dt;
   state.inkRemaining = Math.max(0, state.inkRemaining - dt);
   state.inkOpacity = 0.22 + 0.78 * (state.inkRemaining / INK_DURATION);
   const movementSpeedScale = state.safetyActive ? 0 : state.conveyorSpeedScale;
   updatePlayer(state.player, input, dt, movementSpeedScale);
-  if (state.player.grounded) {
-    puzzleCheckpoints.forEach((checkpoint, index) => {
-      const onCheckpoint =
-        state.player.y + state.player.h === checkpoint.y &&
-        state.player.x + state.player.w > checkpoint.x &&
-        state.player.x < checkpoint.x + checkpoint.w;
-      if (onCheckpoint) {
-        state.puzzleProgress[index] = true;
-      }
-    });
+  if (state.player.onConveyor) {
+    state.puzzleProgress[0] = true;
+  }
+  if (state.rheostat.resistance !== 25) {
+    state.puzzleProgress[1] = true;
+  }
+  const onTutorialLedge =
+    state.player.grounded &&
+    state.player.y + state.player.h === tutorialLedge.y &&
+    state.player.x + state.player.w > tutorialLedge.x &&
+    state.player.x < tutorialLedge.x + tutorialLedge.w;
+  if (onTutorialLedge) {
+    state.puzzleProgress[2] = true;
   }
   state.safetyActive = isPlayerInGearSafetyZone(state.player, state.gears);
   state.machineSpeedScale = state.safetyActive ? 0 : state.conveyorSpeedScale;
@@ -85,7 +92,7 @@ function update(dt) {
     state.gameOver = true;
     state.running = false;
   }
-  updateHud({ ...state, inkDuration: INK_DURATION });
+  refreshHud();
 }
 
 function render() {
@@ -103,7 +110,6 @@ function render() {
   ctx.fillStyle = "#3f2a15";
   ctx.font = "13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
   ctx.fillText(`FPS: ${state.fps}`, 36, 44);
-  ctx.fillText(`Time: ${state.elapsed.toFixed(1)}s`, 112, 44);
   ctx.fillStyle = state.safetyActive ? "#a12f22" : "rgba(63, 42, 21, 0.72)";
   ctx.font = "bold 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
   ctx.fillText(
@@ -111,12 +117,6 @@ function render() {
     36,
     64
   );
-  ctx.fillStyle = state.inkRemaining <= 15 ? "#a12f22" : "rgba(63, 42, 21, 0.82)";
-  if (state.inkRemaining <= 15 && !state.gameOver) {
-    ctx.globalAlpha = 0.65 + 0.35 * Math.sin(state.elapsed * 8);
-  }
-  ctx.fillText(`INK: ${state.inkRemaining.toFixed(1)}s`, 650, 44);
-  ctx.globalAlpha = 1;
   ctx.fillStyle = "rgba(63, 42, 21, 0.72)";
   ctx.fillText(
     state.gameOver
@@ -181,6 +181,7 @@ window.addEventListener("keydown", (event) => {
     state.gameOver = false;
     state.running = true;
     state.lastTime = performance.now();
+    refreshHud();
     return;
   }
 
@@ -193,16 +194,19 @@ window.addEventListener("keydown", (event) => {
   if (event.code === "KeyQ" || event.code === "BracketLeft") {
     state.conveyorSpeedScale = Math.max(-2, Math.round((state.conveyorSpeedScale - 0.25) * 100) / 100);
     state.rheostat.resistance = speedScaleToResistance(state.conveyorSpeedScale);
+    refreshHud();
     return;
   }
   if (event.code === "KeyE" || event.code === "BracketRight") {
     state.conveyorSpeedScale = Math.min(2, Math.round((state.conveyorSpeedScale + 0.25) * 100) / 100);
     state.rheostat.resistance = speedScaleToResistance(state.conveyorSpeedScale);
+    refreshHud();
     return;
   }
   if (event.code === "KeyR") {
     state.conveyorSpeedScale = 1;
     state.rheostat.resistance = speedScaleToResistance(state.conveyorSpeedScale);
+    refreshHud();
     return;
   }
 
@@ -252,6 +256,7 @@ canvas.addEventListener("pointerdown", (event) => {
     canvas.setPointerCapture(event.pointerId);
     setResistanceFromPoint(state.rheostat, pt.x, pt.y);
     state.conveyorSpeedScale = resistanceToSpeedScale(state.rheostat.resistance);
+    refreshHud();
   }
 });
 
@@ -263,6 +268,7 @@ canvas.addEventListener("pointermove", (event) => {
     canvas.style.cursor = "grabbing";
     setResistanceFromPoint(state.rheostat, pt.x, pt.y);
     state.conveyorSpeedScale = resistanceToSpeedScale(state.rheostat.resistance);
+    refreshHud();
   }
 });
 
@@ -278,6 +284,7 @@ canvas.addEventListener("wheel", (event) => {
     const step = event.deltaY > 0 ? 5 : -5;
     state.rheostat.resistance = Math.max(0, Math.min(100, state.rheostat.resistance + step));
     state.conveyorSpeedScale = resistanceToSpeedScale(state.rheostat.resistance);
+    refreshHud();
   }
 }, { passive: false });
 
@@ -291,5 +298,5 @@ document.addEventListener("visibilitychange", () => {
 
 initEnvironment();
 resizeCanvas();
-updateHud({ ...state, inkDuration: INK_DURATION });
+refreshHud();
 requestAnimationFrame(loop);

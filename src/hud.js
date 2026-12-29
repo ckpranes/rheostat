@@ -1,4 +1,4 @@
-const CHECKPOINT_IDS = ["left", "center", "right"];
+const CHECKPOINT_IDS = ["belt", "rheostat", "ledge"];
 
 function getElement(id) {
   const element = document.getElementById(id);
@@ -39,4 +39,13 @@ export function updateHud(state) {
       state.puzzleProgress[index]
     );
   });
+  const nextStep = state.puzzleProgress.indexOf(false);
+  const tip = nextStep === -1
+    ? "Tutorial complete! Try reversing or stopping the belt."
+    : [
+        "Move with A/D, then jump onto the conveyor.",
+        "Drag the dial or press Q/E; watch the gears and belt respond.",
+        "Jump from the conveyor onto the center brass ledge.",
+      ][nextStep];
+  getElement("tutorial-tip").textContent = tip;
 }

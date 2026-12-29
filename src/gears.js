@@ -1,9 +1,9 @@
-// Phase 7: Interconnected coupled gear train with tooth-ratio momentum transfer
+// Phase 11: Three meshed tutorial gears with tooth-ratio momentum transfer
 
 const INERTIA_RESPONSE = 4.5; // How quickly gears chase their target angular velocity
 
 export function createGearSystem() {
-  // Left train driven by the rheostat motor; right train coupled via drive belt
+  // The rheostat drives a compact three-gear train.
   return [
     {
       id: "driver",
@@ -36,28 +36,6 @@ export function createGearSystem() {
       angle: 0,
       omega: 0,
       parent: "idlerA",
-      coupling: "mesh",
-    },
-    {
-      id: "follower",
-      x: 690,
-      y: 132,
-      r: 30,
-      teeth: 10,
-      angle: 0,
-      omega: 0,
-      parent: "idlerB",
-      coupling: "belt", // Same direction via drive belt
-    },
-    {
-      id: "output",
-      x: 744,
-      y: 158,
-      r: 26,
-      teeth: 9,
-      angle: 0,
-      omega: 0,
-      parent: "follower",
       coupling: "mesh",
     },
   ];
@@ -142,26 +120,6 @@ function drawGear(ctx, gear) {
 }
 
 export function renderGearSystem(ctx, gears) {
-  const byId = new Map(gears.map((g) => [g.id, g]));
-
-  // Draw coupling drive belt between idlerB and follower
-  const left = byId.get("idlerB");
-  const right = byId.get("follower");
-  if (left && right) {
-    ctx.save();
-    ctx.strokeStyle = "rgba(63, 42, 21, 0.5)";
-    ctx.lineWidth = 3;
-    ctx.setLineDash([8, 6]);
-    ctx.lineDashOffset = -left.angle * left.r;
-    ctx.beginPath();
-    ctx.moveTo(left.x, left.y - left.r * 0.55);
-    ctx.lineTo(right.x, right.y - right.r * 0.55);
-    ctx.moveTo(left.x, left.y + left.r * 0.55);
-    ctx.lineTo(right.x, right.y + right.r * 0.55);
-    ctx.stroke();
-    ctx.restore();
-  }
-
   for (const gear of gears) {
     drawGear(ctx, gear);
   }
