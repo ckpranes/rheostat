@@ -1,7 +1,6 @@
 // Phase 4: Keyboard controls, movement physics, and solid platform collision
 
 import { WORLD_WIDTH, WORLD_HEIGHT, platforms, conveyors } from "./environment.js";
-import { getGearGuardBounds } from "./collision.js";
 
 const GRAVITY = 1380;
 const MAX_FALL_SPEED = 860;
@@ -42,8 +41,6 @@ function overlaps(a, b) {
 }
 
 export function updatePlayer(player, input, dt, conveyorSpeedScale = 1, gears = []) {
-  const gearGuards = gears.map(getGearGuardBounds);
-
   // Horizontal input & acceleration / friction physics
   const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   if (moveDir !== 0) {
@@ -109,17 +106,6 @@ export function updatePlayer(player, input, dt, conveyorSpeedScale = 1, gears = 
     }
   }
 
-  for (const guard of gearGuards) {
-    if (overlaps(player, guard)) {
-      if (player.vx + conveyorVx > 0) {
-        player.x = guard.x - player.w;
-      } else if (player.vx + conveyorVx < 0) {
-        player.x = guard.x + guard.w;
-      }
-      player.vx = 0;
-    }
-  }
-
   // Clamp to manuscript frame horizontally
   const minX = 28;
   const maxX = WORLD_WIDTH - 28 - player.w;
@@ -147,19 +133,6 @@ export function updatePlayer(player, input, dt, conveyorSpeedScale = 1, gears = 
         player.grounded = true;
       } else {
         player.y = p.y + p.h;
-        player.vy = 0;
-      }
-    }
-  }
-
-  for (const guard of gearGuards) {
-    if (overlaps(player, guard)) {
-      if (player.vy >= 0) {
-        player.y = guard.y - player.h;
-        player.vy = 0;
-        player.grounded = true;
-      } else {
-        player.y = guard.y + guard.h;
         player.vy = 0;
       }
     }

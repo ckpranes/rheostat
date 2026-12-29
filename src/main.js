@@ -17,6 +17,8 @@ import {
 import { createGearSystem, updateGearSystem, renderGearSystem } from "./gears.js";
 import { isPlayerInGearSafetyZone } from "./collision.js";
 
+const INK_DURATION = 90;
+
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
 
@@ -37,6 +39,9 @@ const state = {
   conveyorSpeedScale: 1,
   machineSpeedScale: 1,
   safetyActive: false,
+  inkRemaining: INK_DURATION,
+  inkOpacity: 1,
+  gameOver: false,
   rheostat: createRheostat(),
   gears: createGearSystem(),
   fps: 0,
@@ -54,21 +59,30 @@ function resizeCanvas() {
 
 function update(dt) {
   state.elapsed += dt;
+  state.inkRemaining = Math.max(0, state.inkRemaining - dt);
+  state.inkOpacity = 0.22 + 0.78 * (state.inkRemaining / INK_DURATION);
   const movementSpeedScale = state.safetyActive ? 0 : state.conveyorSpeedScale;
-  updatePlayer(state.player, input, dt, movementSpeedScale, state.gears);
+  updatePlayer(state.player, input, dt, movementSpeedScale);
   state.safetyActive = isPlayerInGearSafetyZone(state.player, state.gears);
   state.machineSpeedScale = state.safetyActive ? 0 : state.conveyorSpeedScale;
   updateEnvironment(state, dt);
   updateGearSystem(state.gears, state.machineSpeedScale, dt, state.safetyActive);
+  if (state.inkRemaining === 0) {
+    state.gameOver = true;
+    state.running = false;
+  }
 }
 
 function render() {
   ctx.clearRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
 
+  ctx.save();
+  ctx.globalAlpha = state.inkOpacity;
   renderEnvironment(ctx, state);
   renderGearSystem(ctx, state.gears);
   renderPlayer(ctx, state.player, state.elapsed);
   renderRheostatDial(ctx, state.rheostat, state.conveyorSpeedScale);
+  ctx.restore();
 
   // Minimal ink HUD readout
   ctx.fillStyle = "#3f2a15";
@@ -82,14 +96,30 @@ function render() {
     36,
     64
   );
+  ctx.fillStyle = state.inkRemaining <= 15 ? "#a12f22" : "rgba(63, 42, 21, 0.82)";
+  ctx.fillText(`INK: ${state.inkRemaining.toFixed(1)}s`, 650, 44);
   ctx.fillStyle = "rgba(63, 42, 21, 0.72)";
   ctx.fillText(
-    state.running
-      ? "A/D: Move  •  W/Space: Jump  •  Drag Dial or Q/E: Speed  •  R: Reset  •  P: Pause"
-      : "PAUSED — P: Resume",
+    state.gameOver
+      ? "INK EXPIRED — T: RE-INK"
+      : state.running
+        ? "A/D: Move  •  W/Space: Jump  •  Drag Dial or Q/E: Speed  •  R: Reset  •  P: Pause"
+        : "PAUSED — P: Resume",
     36,
     WORLD_HEIGHT - 16
   );
+
+  if (state.gameOver) {
+    ctx.fillStyle = "rgba(28, 22, 17, 0.72)";
+    ctx.fillRect(280, 220, 400, 100);
+    ctx.fillStyle = "#f3e8d2";
+    ctx.textAlign = "center";
+    ctx.font = "bold 24px Georgia, 'Times New Roman', serif";
+    ctx.fillText("THE INK HAS FADED", WORLD_WIDTH / 2, 260);
+    ctx.font = "14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    ctx.fillText("Press T to re-ink and continue", WORLD_WIDTH / 2, 290);
+    ctx.textAlign = "left";
+  }
 }
 
 function loop(timestamp) {
@@ -118,11 +148,23 @@ function loop(timestamp) {
 }
 
 function togglePause() {
+  if (state.gameOver) {
+    return;
+  }
   state.running = !state.running;
   state.lastTime = performance.now();
 }
 
 window.addEventListener("keydown", (event) => {
+  if (event.code === "KeyT" && state.gameOver) {
+    state.inkRemaining = INK_DURATION;
+    state.inkOpacity = 1;
+    state.gameOver = false;
+    state.running = true;
+    state.lastTime = performance.now();
+    return;
+  }
+
   if (event.code === "KeyP") {
     event.preventDefault();
     togglePause();
