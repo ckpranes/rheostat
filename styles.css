@@ -66,6 +66,12 @@ body {
   color: #fff3d4;
 }
 
+.level-select button:disabled {
+  border-color: #514332;
+  color: #8d8170;
+  cursor: not-allowed;
+}
+
 .level-select span {
   color: #bda987;
 }

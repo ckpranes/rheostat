@@ -152,6 +152,10 @@ function selectLevel(levelId) {
   state.rheostat = createRheostat();
   state.gears = createGearSystem(levelId);
   state.player = createPlayer();
+  input.left = false;
+  input.right = false;
+  input.jumpPressed = false;
+  input.jumpHeld = false;
   state.visitedConveyors = conveyors.map(() => false);
   state.rheostatAdjusted = false;
   state.reverseUsed = false;
@@ -180,7 +184,6 @@ function update(dt) {
   updatePlayer(state.player, input, dt, state.machineSpeedScale);
   updatePuzzleProgress();
   state.safetyActive = isPlayerInGearSafetyZone(state.player, state.gears);
-  state.machineSpeedScale = state.safetyActive ? 0 : state.conveyorSpeedScale;
   if (state.safetyActive) {
     state.machineSpeedScale = 0;
   }
@@ -218,7 +221,9 @@ function render() {
   ctx.fillStyle = "rgba(63, 42, 21, 0.72)";
   ctx.fillText(
     state.gameOver
-      ? "INK EXPIRED — T: RE-INK"
+      ? "GAME OVER — R: Restart  •  T: Re-ink"
+      : state.levelComplete
+        ? "LEVEL COMPLETE — R: Replay  •  N: Next level"
       : state.running
         ? "A/D: Move  •  W/Space: Jump  •  Drag Dial or Q/E: Speed  •  R: Reset  •  P: Pause"
         : "PAUSED — P: Resume",
@@ -226,15 +231,28 @@ function render() {
     WORLD_HEIGHT - 16
   );
 
-  if (state.gameOver) {
+  if (state.gameOver || state.levelComplete) {
     ctx.fillStyle = "rgba(28, 22, 17, 0.72)";
-    ctx.fillRect(280, 220, 400, 100);
+    ctx.fillRect(230, 190, 500, 150);
     ctx.fillStyle = "#f3e8d2";
     ctx.textAlign = "center";
-    ctx.font = "bold 24px Georgia, 'Times New Roman', serif";
-    ctx.fillText("THE INK HAS FADED", WORLD_WIDTH / 2, 260);
-    ctx.font = "14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
-    ctx.fillText("Press T to re-ink and continue", WORLD_WIDTH / 2, 290);
+    ctx.font = "bold 26px Georgia, 'Times New Roman', serif";
+    ctx.fillText(
+      state.levelComplete ? "VICTORY — LEVEL COMPLETE" : "GAME OVER — THE INK HAS FADED",
+      WORLD_WIDTH / 2,
+      238
+    );
+    ctx.font = "15px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    ctx.fillText(`Score: ${state.score}`, WORLD_WIDTH / 2, 271);
+    ctx.fillText(
+      state.levelComplete
+        ? state.levelId < MAX_LEVEL
+          ? `Level ${state.levelId + 1} unlocked — Continue above or press N`
+          : "All levels complete — Press R to replay"
+        : "Press R to restart or T to re-ink",
+      WORLD_WIDTH / 2,
+      306
+    );
     ctx.textAlign = "left";
   }
 }
@@ -288,6 +306,11 @@ window.addEventListener("keydown", (event) => {
     return;
   }
 
+  if (event.code === "KeyN" && state.levelComplete && state.levelId < MAX_LEVEL) {
+    selectLevel(state.levelId + 1);
+    return;
+  }
+
   if (event.code === "KeyP") {
     event.preventDefault();
     togglePause();
@@ -311,6 +334,10 @@ window.addEventListener("keydown", (event) => {
     return;
   }
   if (event.code === "KeyR") {
+    if (state.gameOver || state.levelComplete) {
+      selectLevel(state.levelId);
+      return;
+    }
     state.conveyorSpeedScale = 1;
     state.rheostat.resistance = speedScaleToResistance(state.conveyorSpeedScale);
     state.rheostatAdjusted = state.rheostatAdjusted || state.rheostat.resistance !== 25;
@@ -409,6 +436,11 @@ document.querySelectorAll(".level-select button").forEach((button) => {
 document.getElementById("level-next").addEventListener("click", () => {
   if (state.levelComplete && state.levelId < MAX_LEVEL) {
     selectLevel(state.levelId + 1);
+  }
+});
+document.getElementById("game-restart").addEventListener("click", () => {
+  if (state.gameOver || state.levelComplete) {
+    selectLevel(state.levelId);
   }
 });
 

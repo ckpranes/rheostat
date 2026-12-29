@@ -81,4 +81,7 @@ export function updateHud(state) {
   if (!nextLevelButton.hidden) {
     nextLevelButton.textContent = `Continue to Level ${state.levelId + 1}`;
   }
+  const restartButton = getElement("game-restart");
+  restartButton.hidden = !state.gameOver && !state.levelComplete;
+  restartButton.textContent = state.levelComplete ? "Replay level" : "Restart level";
 }
