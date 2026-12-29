@@ -126,7 +126,7 @@ export function initEnvironment() {
 }
 
 export function updateEnvironment(state, dt) {
-  const speedScale = state.conveyorSpeedScale ?? 1;
+  const speedScale = state.machineSpeedScale ?? state.conveyorSpeedScale ?? 1;
   state.envTime = (state.envTime || 0) + dt * speedScale;
   for (const c of conveyors) {
     c.offset = ((c.offset + dt * c.speed * c.dir * speedScale) % 24 + 24) % 24;
@@ -320,7 +320,7 @@ export function renderEnvironment(ctx, state) {
   if (!parchmentCanvas) {
     initEnvironment();
   }
-  const speedScale = state.conveyorSpeedScale ?? 1;
+  const speedScale = state.machineSpeedScale ?? state.conveyorSpeedScale ?? 1;
   ctx.drawImage(parchmentCanvas, 0, 0);
   renderScenery(ctx, state.envTime || 0);
   renderPlatforms(ctx);

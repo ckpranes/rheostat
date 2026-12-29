@@ -63,7 +63,14 @@ export function createGearSystem() {
   ];
 }
 
-export function updateGearSystem(gears, speedScale, dt) {
+export function updateGearSystem(gears, speedScale, dt, emergencyStop = false) {
+  if (emergencyStop) {
+    for (const gear of gears) {
+      gear.omega = 0;
+    }
+    return;
+  }
+
   const byId = new Map(gears.map((g) => [g.id, g]));
   const baseOmega = speedScale * 1.4; // rad/s for the driver gear
 

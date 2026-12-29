@@ -15,6 +15,7 @@ import {
   renderRheostatDial,
 } from "./rheostat.js";
 import { createGearSystem, updateGearSystem, renderGearSystem } from "./gears.js";
+import { isPlayerInGearSafetyZone } from "./collision.js";
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -34,6 +35,8 @@ const state = {
   elapsed: 0,
   envTime: 0,
   conveyorSpeedScale: 1,
+  machineSpeedScale: 1,
+  safetyActive: false,
   rheostat: createRheostat(),
   gears: createGearSystem(),
   fps: 0,
@@ -51,9 +54,12 @@ function resizeCanvas() {
 
 function update(dt) {
   state.elapsed += dt;
+  const movementSpeedScale = state.safetyActive ? 0 : state.conveyorSpeedScale;
+  updatePlayer(state.player, input, dt, movementSpeedScale, state.gears);
+  state.safetyActive = isPlayerInGearSafetyZone(state.player, state.gears);
+  state.machineSpeedScale = state.safetyActive ? 0 : state.conveyorSpeedScale;
   updateEnvironment(state, dt);
-  updateGearSystem(state.gears, state.conveyorSpeedScale, dt);
-  updatePlayer(state.player, input, dt, state.conveyorSpeedScale);
+  updateGearSystem(state.gears, state.machineSpeedScale, dt, state.safetyActive);
 }
 
 function render() {
@@ -69,6 +75,13 @@ function render() {
   ctx.font = "13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
   ctx.fillText(`FPS: ${state.fps}`, 36, 44);
   ctx.fillText(`Time: ${state.elapsed.toFixed(1)}s`, 112, 44);
+  ctx.fillStyle = state.safetyActive ? "#a12f22" : "rgba(63, 42, 21, 0.72)";
+  ctx.font = "bold 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+  ctx.fillText(
+    state.safetyActive ? "SAFETY INTERLOCK: MACHINE STOPPED" : "GEAR SAFETY: CLEAR",
+    36,
+    64
+  );
   ctx.fillStyle = "rgba(63, 42, 21, 0.72)";
   ctx.fillText(
     state.running
