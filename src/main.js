@@ -5,11 +5,18 @@ import {
   updateEnvironment,
   renderEnvironment,
 } from "./environment.js";
+import { createPlayer, updatePlayer, renderPlayer } from "./player.js";
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
 
 const MAX_DT = 0.05; // Clamp delta time to 50ms to avoid large jumps on tab switch
+
+const input = {
+  left: false,
+  right: false,
+  jumpPressed: false,
+};
 
 const state = {
   running: true,
@@ -19,13 +26,7 @@ const state = {
   fps: 0,
   fpsTimer: 0,
   frameCount: 0,
-  orb: {
-    x: WORLD_WIDTH / 2,
-    y: 230,
-    radius: 16,
-    vx: 190,
-    vy: 130,
-  },
+  player: createPlayer(),
 };
 
 function resizeCanvas() {
@@ -38,42 +39,14 @@ function resizeCanvas() {
 function update(dt) {
   state.elapsed += dt;
   updateEnvironment(state, dt);
-
-  const { orb } = state;
-  orb.x += orb.vx * dt;
-  orb.y += orb.vy * dt;
-
-  if (orb.x - orb.radius < 28) {
-    orb.x = 28 + orb.radius;
-    orb.vx *= -1;
-  } else if (orb.x + orb.radius > WORLD_WIDTH - 28) {
-    orb.x = WORLD_WIDTH - 28 - orb.radius;
-    orb.vx *= -1;
-  }
-
-  if (orb.y - orb.radius < 56) {
-    orb.y = 56 + orb.radius;
-    orb.vy *= -1;
-  } else if (orb.y + orb.radius > 444) {
-    orb.y = 444 - orb.radius;
-    orb.vy *= -1;
-  }
+  updatePlayer(state.player, input, dt);
 }
 
 function render() {
   ctx.clearRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
 
   renderEnvironment(ctx, state);
-
-  // Brass indicator orb verifying active game loop
-  const { orb } = state;
-  ctx.fillStyle = "#b5482f";
-  ctx.beginPath();
-  ctx.arc(orb.x, orb.y, orb.radius, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#3f2a15";
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  renderPlayer(ctx, state.player, state.elapsed);
 
   // Minimal ink HUD readout
   ctx.fillStyle = "#3f2a15";
@@ -82,7 +55,9 @@ function render() {
   ctx.fillText(`Time: ${state.elapsed.toFixed(1)}s`, 112, 44);
   ctx.fillStyle = "rgba(63, 42, 21, 0.72)";
   ctx.fillText(
-    state.running ? "Space / P: Pause" : "PAUSED — Space / P: Resume",
+    state.running
+      ? "A/D or Arrows: Move  •  W/Up/Space: Jump  •  P: Pause"
+      : "PAUSED — P: Resume",
     36,
     WORLD_HEIGHT - 16
   );
@@ -119,9 +94,33 @@ function togglePause() {
 }
 
 window.addEventListener("keydown", (event) => {
-  if (event.code === "Space" || event.code === "KeyP") {
+  if (event.code === "KeyP") {
     event.preventDefault();
     togglePause();
+    return;
+  }
+
+  if (event.code === "ArrowLeft" || event.code === "KeyA") {
+    input.left = true;
+  } else if (event.code === "ArrowRight" || event.code === "KeyD") {
+    input.right = true;
+  } else if (
+    event.code === "Space" ||
+    event.code === "ArrowUp" ||
+    event.code === "KeyW"
+  ) {
+    event.preventDefault();
+    if (!event.repeat) {
+      input.jumpPressed = true;
+    }
+  }
+});
+
+window.addEventListener("keyup", (event) => {
+  if (event.code === "ArrowLeft" || event.code === "KeyA") {
+    input.left = false;
+  } else if (event.code === "ArrowRight" || event.code === "KeyD") {
+    input.right = false;
   }
 });
 
