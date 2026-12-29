@@ -47,7 +47,7 @@ const input = {
 };
 
 const state = {
-  running: true,
+  running: false,
   lastTime: 0,
   elapsed: 0,
   envTime: 0,
@@ -71,6 +71,8 @@ const state = {
   unlockedLevel: 1,
   maxLevel: MAX_LEVEL,
   levelComplete: false,
+  mainMenu: true,
+  paused: false,
   transitionAlpha: 0,
   effects: createEffects(),
   fps: 0,
@@ -141,7 +143,28 @@ function updatePuzzleProgress() {
   }
 }
 
-function selectLevel(levelId) {
+function renderScreens() {
+  document.getElementById("main-menu").hidden = !state.mainMenu;
+  document.getElementById("pause-menu").hidden = !state.paused;
+}
+
+function startGame() {
+  state.mainMenu = false;
+  state.paused = false;
+  state.running = true;
+  state.transitionAlpha = 1;
+  state.lastTime = performance.now();
+  renderScreens();
+}
+
+function returnToMainMenu() {
+  state.mainMenu = true;
+  state.paused = false;
+  state.running = false;
+  renderScreens();
+}
+
+function selectLevel(levelId, startImmediately = true) {
   if (!levels[levelId] || levelId > state.unlockedLevel) {
     return;
   }
@@ -157,7 +180,9 @@ function selectLevel(levelId) {
   state.inkOpacity = 1;
   state.gameOver = false;
   state.levelComplete = false;
-  state.running = true;
+  state.mainMenu = !startImmediately;
+  state.paused = false;
+  state.running = startImmediately;
   state.rheostat = createRheostat();
   state.gears = createGearSystem(levelId);
   state.player = createPlayer();
@@ -175,10 +200,11 @@ function selectLevel(levelId) {
   state.lastTime = performance.now();
 
   document.getElementById("level-title").textContent = level.title;
-  document.querySelectorAll(".level-select button").forEach((button) => {
+  document.querySelectorAll(".level-select button[data-level]").forEach((button) => {
     const selected = Number(button.dataset.level) === levelId;
     button.setAttribute("aria-pressed", String(selected));
   });
+  renderScreens();
   refreshHud();
 }
 
@@ -313,16 +339,18 @@ function loop(timestamp) {
 }
 
 function togglePause() {
-  if (state.gameOver || state.levelComplete) {
+  if (state.gameOver || state.levelComplete || state.mainMenu) {
     return;
   }
   state.running = !state.running;
+  state.paused = !state.running;
+  renderScreens();
   state.lastTime = performance.now();
 }
 
 window.addEventListener("keydown", (event) => {
   if (event.code === "Digit1" || event.code === "Digit2" || event.code === "Digit3") {
-    selectLevel(Number(event.code.slice(-1)));
+    selectLevel(Number(event.code.slice(-1)), !state.mainMenu);
     return;
   }
 
@@ -341,7 +369,7 @@ window.addEventListener("keydown", (event) => {
     return;
   }
 
-  if (event.code === "KeyP") {
+  if (event.code === "KeyP" || event.code === "Escape") {
     event.preventDefault();
     togglePause();
     return;
@@ -461,8 +489,19 @@ canvas.addEventListener("wheel", (event) => {
 
 window.addEventListener("resize", resizeCanvas);
 document.querySelectorAll(".level-select button").forEach((button) => {
-  button.addEventListener("click", () => selectLevel(Number(button.dataset.level)));
+  if (!button.dataset.level) {
+    return;
+  }
+  button.addEventListener("click", () => {
+    selectLevel(Number(button.dataset.level), !state.mainMenu);
+  });
 });
+document.querySelectorAll(".menu-levels button[data-menu-level]").forEach((button) => {
+  button.addEventListener("click", () => selectLevel(Number(button.dataset.menuLevel), false));
+});
+document.getElementById("start-game").addEventListener("click", startGame);
+document.getElementById("resume-game").addEventListener("click", togglePause);
+document.getElementById("return-to-menu").addEventListener("click", returnToMainMenu);
 document.getElementById("level-next").addEventListener("click", () => {
   if (state.levelComplete && state.levelId < MAX_LEVEL) {
     selectLevel(state.levelId + 1);
@@ -482,5 +521,6 @@ document.addEventListener("visibilitychange", () => {
 
 initEnvironment();
 resizeCanvas();
+renderScreens();
 refreshHud();
 requestAnimationFrame(loop);

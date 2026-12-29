@@ -16,11 +16,11 @@
 
 html,
 body {
-  height: 100%;
+  min-height: 100%;
   background: var(--bg);
   color: var(--text);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  overflow: hidden;
+  overflow-x: hidden;
 }
 
 .app {
@@ -30,7 +30,8 @@ body {
   justify-content: center;
   gap: 12px;
   width: 100%;
-  height: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
   padding: 12px;
 }
 
@@ -102,15 +103,122 @@ body {
   display: none;
 }
 
+.game-stage {
+  position: relative;
+  width: min(100%, 960px);
+}
+
 #game-canvas {
   display: block;
-  width: min(100%, 960px);
+  width: 100%;
   max-height: calc(100vh - 200px);
   aspect-ratio: 16 / 9;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 10px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+.screen-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  border-radius: 10px;
+  background: rgba(28, 22, 17, 0.76);
+  backdrop-filter: blur(3px);
+  animation: screen-arrive 180ms ease-out;
+}
+
+.screen-overlay[hidden] {
+  display: none;
+}
+
+.screen-panel {
+  width: min(100%, 450px);
+  padding: clamp(18px, 4vw, 32px);
+  border: 1px solid #a98756;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #f3e5c7, #dfc89f);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+  color: #3f2a15;
+  text-align: center;
+}
+
+.screen-panel h1 {
+  margin: 4px 0 10px;
+  font: 700 clamp(28px, 6vw, 42px) Georgia, "Times New Roman", serif;
+}
+
+.screen-panel > p:not(.screen-eyebrow, .screen-help) {
+  color: #705c41;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.screen-eyebrow {
+  color: #8d682b;
+  font: 600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.menu-levels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 18px 0 12px;
+}
+
+.screen-panel button {
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 1px solid #8a6c45;
+  border-radius: 6px;
+  background: #e6d3ae;
+  color: #3f2a15;
+  font: 600 12px system-ui, sans-serif;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.screen-panel button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #d7bd8c;
+}
+
+.screen-panel button:disabled {
+  color: #91816a;
+  cursor: not-allowed;
+}
+
+.menu-levels button[aria-pressed="true"] {
+  background: #8d682b;
+  color: #fff3d4;
+}
+
+.screen-panel .primary-action {
+  width: 100%;
+  border-color: #66451f;
+  background: #8d682b;
+  color: #fff3d4;
+  font-size: 14px;
+}
+
+.screen-help {
+  margin-top: 14px;
+  color: #705c41;
+  font: 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@keyframes screen-arrive {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .hud {
@@ -249,6 +357,19 @@ body {
     max-height: calc(100vh - 270px);
   }
 
+  .level-select {
+    gap: 6px;
+  }
+
+  .level-select strong {
+    width: 100%;
+    text-align: center;
+  }
+
+  .level-select span {
+    display: none;
+  }
+
   .hud {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
@@ -256,5 +377,20 @@ body {
 
   .hud-card {
     padding: 7px 9px;
+  }
+}
+
+@media (max-height: 560px) and (min-width: 641px) {
+  .app {
+    gap: 6px;
+    padding: 6px 12px;
+  }
+
+  #game-canvas {
+    max-height: calc(100vh - 175px);
+  }
+
+  .hud-card {
+    padding: 6px 9px;
   }
 }

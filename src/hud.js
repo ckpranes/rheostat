@@ -76,6 +76,12 @@ export function updateHud(state) {
     const levelId = Number(button.dataset.level);
     button.disabled = levelId > state.unlockedLevel;
   });
+  document.querySelectorAll(".menu-levels button[data-menu-level]").forEach((button) => {
+    const levelId = Number(button.dataset.menuLevel);
+    button.disabled = levelId > state.unlockedLevel;
+    button.setAttribute("aria-pressed", String(levelId === state.levelId));
+  });
+  getElement("start-game").textContent = `Start ${state.level.title.replace(/^Level [IVX]+ — /, "")}`;
   const nextLevelButton = getElement("level-next");
   nextLevelButton.hidden = !state.levelComplete || state.levelId >= state.maxLevel;
   if (!nextLevelButton.hidden) {
@@ -84,4 +90,5 @@ export function updateHud(state) {
   const restartButton = getElement("game-restart");
   restartButton.hidden = !state.gameOver && !state.levelComplete;
   restartButton.textContent = state.levelComplete ? "Replay level" : "Restart level";
+  getElement("paused-level").textContent = String(state.levelId);
 }
