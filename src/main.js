@@ -14,6 +14,7 @@ import {
   speedScaleToResistance,
   renderRheostatDial,
 } from "./rheostat.js";
+import { createGearSystem, updateGearSystem, renderGearSystem } from "./gears.js";
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -34,6 +35,7 @@ const state = {
   envTime: 0,
   conveyorSpeedScale: 1,
   rheostat: createRheostat(),
+  gears: createGearSystem(),
   fps: 0,
   fpsTimer: 0,
   frameCount: 0,
@@ -50,6 +52,7 @@ function resizeCanvas() {
 function update(dt) {
   state.elapsed += dt;
   updateEnvironment(state, dt);
+  updateGearSystem(state.gears, state.conveyorSpeedScale, dt);
   updatePlayer(state.player, input, dt, state.conveyorSpeedScale);
 }
 
@@ -57,6 +60,7 @@ function render() {
   ctx.clearRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
 
   renderEnvironment(ctx, state);
+  renderGearSystem(ctx, state.gears);
   renderPlayer(ctx, state.player, state.elapsed);
   renderRheostatDial(ctx, state.rheostat, state.conveyorSpeedScale);
 

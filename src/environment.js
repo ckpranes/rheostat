@@ -23,12 +23,6 @@ const scenery = {
     { x: 88, top: 82, bottom: 468, w: 14 },
     { x: 858, top: 82, bottom: 468, w: 14 },
   ],
-  gears: [
-    { x: 162, y: 122, r: 34, teeth: 10, speed: 0.32 },
-    { x: 216, y: 154, r: 20, teeth: 8, speed: -0.54 },
-    { x: 798, y: 122, r: 38, teeth: 12, speed: -0.26 },
-    { x: 740, y: 158, r: 22, teeth: 8, speed: 0.45 },
-  ],
 };
 
 // Offscreen parchment texture cached once so the loop stays fast
@@ -174,7 +168,7 @@ function drawGear(ctx, gear, angle) {
   ctx.restore();
 }
 
-function renderScenery(ctx, envTime) {
+function renderScenery(ctx) {
   // Architectural ink columns framing the manuscript stage
   for (const pillar of scenery.pillars) {
     ctx.fillStyle = "rgba(122, 88, 50, 0.18)";
@@ -182,11 +176,6 @@ function renderScenery(ctx, envTime) {
     ctx.strokeStyle = "rgba(74, 49, 25, 0.45)";
     ctx.lineWidth = 1.25;
     ctx.strokeRect(pillar.x, pillar.top, pillar.w, pillar.bottom - pillar.top);
-  }
-
-  // Rotating drafting gears
-  for (const gear of scenery.gears) {
-    drawGear(ctx, gear, envTime * gear.speed);
   }
 
   // Top manuscript header flourish
