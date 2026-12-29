@@ -7,6 +7,7 @@ function getElement(id) {
 }
 
 export function updateHud(state) {
+  getElement("hud-score").textContent = String(state.score);
   getElement("hud-elapsed").textContent = `${state.elapsed.toFixed(1)} s`;
   getElement("hud-ink").textContent = `${state.inkRemaining.toFixed(1)} s`;
   const inkMeter = getElement("hud-ink-meter");
@@ -70,4 +71,14 @@ export function updateHud(state) {
             "Reach the elevated exit ledge.",
           ][nextStep];
   getElement("tutorial-tip").textContent = tip;
+
+  document.querySelectorAll(".level-select button[data-level]").forEach((button) => {
+    const levelId = Number(button.dataset.level);
+    button.disabled = levelId > state.unlockedLevel;
+  });
+  const nextLevelButton = getElement("level-next");
+  nextLevelButton.hidden = !state.levelComplete || state.levelId >= state.maxLevel;
+  if (!nextLevelButton.hidden) {
+    nextLevelButton.textContent = `Continue to Level ${state.levelId + 1}`;
+  }
 }

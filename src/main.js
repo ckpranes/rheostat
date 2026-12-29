@@ -24,6 +24,8 @@ import { isPlayerInGearSafetyZone } from "./collision.js";
 import { updateHud } from "./hud.js";
 
 const INK_DURATION = 90;
+const SPEED_RESPONSE = 8;
+const MAX_LEVEL = Math.max(...Object.keys(levels).map(Number));
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -54,9 +56,14 @@ const state = {
   rheostatAdjusted: false,
   reverseUsed: false,
   goalReached: false,
-  puzzleProgress: [],
+  puzzleProgress: levels[currentLevel].tasks.map(() => false),
   rheostat: createRheostat(),
   gears: createGearSystem(),
+  score: 0,
+  scoreAwards: new Set(),
+  unlockedLevel: 1,
+  maxLevel: MAX_LEVEL,
+  levelComplete: false,
   fps: 0,
   fpsTimer: 0,
   frameCount: 0,
@@ -74,6 +81,14 @@ function refreshHud() {
   updateHud({ ...state, inkDuration: INK_DURATION });
 }
 
+function awardScore(key, points) {
+  if (state.scoreAwards.has(key)) {
+    return;
+  }
+  state.scoreAwards.add(key);
+  state.score += points;
+}
+
 function updatePuzzleProgress() {
   if (state.player.onConveyor) {
     const conveyorIndex = conveyors.indexOf(state.player.onConveyor);
@@ -87,7 +102,7 @@ function updatePuzzleProgress() {
     state.player.x + state.player.w > tutorialLedge.x &&
     state.player.x < tutorialLedge.x + tutorialLedge.w;
   state.goalReached = state.goalReached || onGoal;
-  state.puzzleProgress = state.level.tasks.map((task) => {
+  const progress = state.level.tasks.map((task) => {
     if (task.type === "conveyor") {
       return Boolean(state.visitedConveyors[task.conveyorIndex]);
     }
@@ -99,9 +114,28 @@ function updatePuzzleProgress() {
     }
     return state.goalReached;
   });
+  progress.forEach((complete, index) => {
+    if (complete && !state.puzzleProgress[index]) {
+      awardScore(`level-${state.levelId}-task-${index}`, 100);
+    }
+  });
+  state.puzzleProgress = progress;
+
+  if (!state.levelComplete && progress.every(Boolean)) {
+    state.levelComplete = true;
+    state.running = false;
+    state.unlockedLevel = Math.min(MAX_LEVEL, Math.max(state.unlockedLevel, state.levelId + 1));
+    awardScore(
+      `level-${state.levelId}-completion`,
+      500 + Math.floor(state.inkRemaining * 5)
+    );
+  }
 }
 
 function selectLevel(levelId) {
+  if (!levels[levelId] || levelId > state.unlockedLevel) {
+    return;
+  }
   const level = loadLevel(levelId);
   state.levelId = levelId;
   state.level = level;
@@ -113,6 +147,7 @@ function selectLevel(levelId) {
   state.inkRemaining = INK_DURATION;
   state.inkOpacity = 1;
   state.gameOver = false;
+  state.levelComplete = false;
   state.running = true;
   state.rheostat = createRheostat();
   state.gears = createGearSystem(levelId);
@@ -136,11 +171,19 @@ function update(dt) {
   state.elapsed += dt;
   state.inkRemaining = Math.max(0, state.inkRemaining - dt);
   state.inkOpacity = 0.22 + 0.78 * (state.inkRemaining / INK_DURATION);
-  const movementSpeedScale = state.safetyActive ? 0 : state.conveyorSpeedScale;
-  updatePlayer(state.player, input, dt, movementSpeedScale);
+  const speedTarget = state.safetyActive ? 0 : state.conveyorSpeedScale;
+  const speedBlend = 1 - Math.exp(-SPEED_RESPONSE * dt);
+  state.machineSpeedScale += (speedTarget - state.machineSpeedScale) * speedBlend;
+  if (Math.abs(state.machineSpeedScale - speedTarget) < 0.001) {
+    state.machineSpeedScale = speedTarget;
+  }
+  updatePlayer(state.player, input, dt, state.machineSpeedScale);
   updatePuzzleProgress();
   state.safetyActive = isPlayerInGearSafetyZone(state.player, state.gears);
   state.machineSpeedScale = state.safetyActive ? 0 : state.conveyorSpeedScale;
+  if (state.safetyActive) {
+    state.machineSpeedScale = 0;
+  }
   updateEnvironment(state, dt);
   updateGearSystem(state.gears, state.machineSpeedScale, dt, state.safetyActive);
   if (state.inkRemaining === 0) {
@@ -222,7 +265,7 @@ function loop(timestamp) {
 }
 
 function togglePause() {
-  if (state.gameOver) {
+  if (state.gameOver || state.levelComplete) {
     return;
   }
   state.running = !state.running;
@@ -362,6 +405,11 @@ canvas.addEventListener("wheel", (event) => {
 window.addEventListener("resize", resizeCanvas);
 document.querySelectorAll(".level-select button").forEach((button) => {
   button.addEventListener("click", () => selectLevel(Number(button.dataset.level)));
+});
+document.getElementById("level-next").addEventListener("click", () => {
+  if (state.levelComplete && state.levelId < MAX_LEVEL) {
+    selectLevel(state.levelId + 1);
+  }
 });
 
 document.addEventListener("visibilitychange", () => {

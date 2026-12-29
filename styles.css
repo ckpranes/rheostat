@@ -70,6 +70,27 @@ body {
   color: #bda987;
 }
 
+.score-display {
+  margin-left: 6px;
+  color: #ead7b0;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-display strong {
+  color: #f0cf88;
+}
+
+#level-next {
+  border-color: #b98b40;
+  background: #557a45;
+  color: #fff3d4;
+  font-weight: 700;
+}
+
+#level-next[hidden] {
+  display: none;
+}
+
 #game-canvas {
   display: block;
   width: min(100%, 960px);
