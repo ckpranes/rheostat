@@ -11,6 +11,41 @@
       <canvas id="game-canvas" width="960" height="540" aria-label="Rheostat game canvas">
         Your browser does not support the HTML5 canvas element.
       </canvas>
+      <section class="hud" aria-label="Game status">
+        <article class="hud-card">
+          <h2>Time</h2>
+          <output id="hud-elapsed">0.0 s</output>
+          <div class="hud-detail">Ink remaining <output id="hud-ink">90.0 s</output></div>
+          <div class="meter-track">
+            <div id="hud-ink-meter" class="meter-fill ink-fill" role="meter" aria-label="Ink remaining" aria-valuemin="0" aria-valuemax="90" aria-valuenow="90"></div>
+          </div>
+        </article>
+        <article class="hud-card">
+          <h2>Resistance</h2>
+          <output id="hud-resistance">25 Ω</output>
+          <div class="meter-track">
+            <div id="hud-resistance-meter" class="meter-fill resistance-fill" role="meter" aria-label="Rheostat resistance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="25"></div>
+          </div>
+          <div class="hud-detail">Range 0–100 Ω</div>
+        </article>
+        <article class="hud-card">
+          <h2>Conveyor speed</h2>
+          <output id="hud-speed">+1.00×</output>
+          <div class="speed-track" aria-hidden="true">
+            <div class="speed-zero"></div>
+            <div id="hud-speed-meter" class="speed-fill"></div>
+          </div>
+          <div id="hud-safety" class="hud-detail">Safety interlock clear</div>
+        </article>
+        <article class="hud-card puzzle-card">
+          <h2>Puzzle progress <output id="hud-progress-count">0/3</output></h2>
+          <ol class="checkpoint-list">
+            <li id="hud-checkpoint-left">Reach the left ledge</li>
+            <li id="hud-checkpoint-center">Reach the center ledge</li>
+            <li id="hud-checkpoint-right">Reach the right ledge</li>
+          </ol>
+        </article>
+      </section>
     </main>
     <script type="module" src="src/main.js"></script>
   </body>

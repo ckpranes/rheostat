@@ -4,6 +4,7 @@ import {
   initEnvironment,
   updateEnvironment,
   renderEnvironment,
+  puzzleCheckpoints,
 } from "./environment.js";
 import { createPlayer, updatePlayer, renderPlayer } from "./player.js";
 import {
@@ -16,6 +17,7 @@ import {
 } from "./rheostat.js";
 import { createGearSystem, updateGearSystem, renderGearSystem } from "./gears.js";
 import { isPlayerInGearSafetyZone } from "./collision.js";
+import { updateHud } from "./hud.js";
 
 const INK_DURATION = 90;
 
@@ -42,6 +44,7 @@ const state = {
   inkRemaining: INK_DURATION,
   inkOpacity: 1,
   gameOver: false,
+  puzzleProgress: [false, false, false],
   rheostat: createRheostat(),
   gears: createGearSystem(),
   fps: 0,
@@ -63,6 +66,17 @@ function update(dt) {
   state.inkOpacity = 0.22 + 0.78 * (state.inkRemaining / INK_DURATION);
   const movementSpeedScale = state.safetyActive ? 0 : state.conveyorSpeedScale;
   updatePlayer(state.player, input, dt, movementSpeedScale);
+  if (state.player.grounded) {
+    puzzleCheckpoints.forEach((checkpoint, index) => {
+      const onCheckpoint =
+        state.player.y + state.player.h === checkpoint.y &&
+        state.player.x + state.player.w > checkpoint.x &&
+        state.player.x < checkpoint.x + checkpoint.w;
+      if (onCheckpoint) {
+        state.puzzleProgress[index] = true;
+      }
+    });
+  }
   state.safetyActive = isPlayerInGearSafetyZone(state.player, state.gears);
   state.machineSpeedScale = state.safetyActive ? 0 : state.conveyorSpeedScale;
   updateEnvironment(state, dt);
@@ -71,6 +85,7 @@ function update(dt) {
     state.gameOver = true;
     state.running = false;
   }
+  updateHud({ ...state, inkDuration: INK_DURATION });
 }
 
 function render() {
@@ -276,4 +291,5 @@ document.addEventListener("visibilitychange", () => {
 
 initEnvironment();
 resizeCanvas();
+updateHud({ ...state, inkDuration: INK_DURATION });
 requestAnimationFrame(loop);

@@ -12,6 +12,8 @@ export const platforms = [
   { x: 600, y: 184, w: 150, h: 18, style: "brass" },
 ];
 
+export const puzzleCheckpoints = [platforms[1], platforms[2], platforms[3]];
+
 export const conveyors = [
   { x: 90, y: 444, w: 320, h: 20, speed: 65, dir: 1, offset: 0 },
   { x: 550, y: 444, w: 320, h: 20, speed: 65, dir: -1, offset: 0 },
