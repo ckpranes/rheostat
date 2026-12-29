@@ -3,16 +3,62 @@
 export const WORLD_WIDTH = 960;
 export const WORLD_HEIGHT = 540;
 
-export const platforms = [
-  { x: 40, y: 468, w: 880, h: 32, style: "timber" },
-  { x: 380, y: 342, w: 200, h: 20, style: "brass" },
-];
+export const levels = {
+  1: {
+    title: "Level I — Rheostat Tutorial",
+    platforms: [
+      { x: 40, y: 468, w: 880, h: 32, style: "timber" },
+      { x: 380, y: 342, w: 200, h: 20, style: "brass" },
+    ],
+    conveyors: [
+      { x: 90, y: 444, w: 320, h: 20, speed: 65, dir: 1, offset: 0 },
+    ],
+    goal: { x: 380, y: 342, w: 200, h: 20, style: "brass" },
+    tasks: [
+      "Ride the single conveyor",
+      "Adjust the rheostat",
+      "Reach the center ledge",
+    ],
+  },
+  2: {
+    title: "Level II — Dual Conveyor Challenge",
+    platforms: [
+      { x: 40, y: 468, w: 880, h: 32, style: "timber" },
+      { x: 390, y: 342, w: 110, h: 18, style: "brass" },
+      { x: 700, y: 280, w: 150, h: 18, style: "brass" },
+    ],
+    conveyors: [
+      { x: 90, y: 444, w: 300, h: 20, speed: 72, dir: 1, offset: 0 },
+      { x: 520, y: 380, w: 320, h: 18, speed: 86, dir: -1, offset: 0 },
+    ],
+    goal: { x: 700, y: 280, w: 150, h: 18, style: "brass" },
+    tasks: [
+      "Ride the lower conveyor",
+      "Transfer to the upper conveyor",
+      "Reach the upper exit ledge",
+    ],
+  },
+};
 
-export const tutorialLedge = platforms[1];
+export const platforms = [];
+export const conveyors = [];
+export let currentLevel = 1;
+export let tutorialLedge = levels[1].goal;
 
-export const conveyors = [
-  { x: 90, y: 444, w: 320, h: 20, speed: 65, dir: 1, offset: 0 },
-];
+export function loadLevel(levelId) {
+  const level = levels[levelId];
+  if (!level) {
+    throw new RangeError(`Unknown level: ${levelId}`);
+  }
+
+  platforms.splice(0, platforms.length, ...level.platforms.map((platform) => ({ ...platform })));
+  conveyors.splice(0, conveyors.length, ...level.conveyors.map((conveyor) => ({ ...conveyor })));
+  currentLevel = levelId;
+  tutorialLedge = platforms.find((platform) => platform.x === level.goal.x && platform.y === level.goal.y);
+  return level;
+}
+
+loadLevel(1);
 
 const scenery = {
   pillars: [
@@ -178,7 +224,7 @@ function renderScenery(ctx) {
   ctx.fillStyle = "rgba(74, 49, 25, 0.65)";
   ctx.font = "italic 16px Georgia, 'Times New Roman', serif";
   ctx.textAlign = "center";
-  ctx.fillText("Level I — Rheostat Tutorial", WORLD_WIDTH / 2, 48);
+  ctx.fillText(levels[currentLevel].title, WORLD_WIDTH / 2, 48);
   ctx.textAlign = "left";
 }
 

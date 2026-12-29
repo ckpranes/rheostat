@@ -8,6 +8,12 @@
   </head>
   <body>
     <main class="app">
+      <nav class="level-select" aria-label="Choose level">
+        <strong id="level-title">Level I — Rheostat Tutorial</strong>
+        <button type="button" data-level="1" aria-pressed="true">1 · Tutorial</button>
+        <button type="button" data-level="2" aria-pressed="false">2 · Dual lane</button>
+        <span>Use 1 / 2 to switch levels</span>
+      </nav>
       <canvas id="game-canvas" width="960" height="540" aria-label="Rheostat game canvas">
         Your browser does not support the HTML5 canvas element.
       </canvas>
@@ -38,12 +44,8 @@
           <div id="hud-safety" class="hud-detail">Safety interlock clear</div>
         </article>
         <article class="hud-card puzzle-card">
-          <h2>Level 1 progress <output id="hud-progress-count">0/3</output></h2>
-          <ol class="checkpoint-list">
-            <li id="hud-checkpoint-belt">Ride the single conveyor</li>
-            <li id="hud-checkpoint-rheostat">Adjust the rheostat</li>
-            <li id="hud-checkpoint-ledge">Reach the center ledge</li>
-          </ol>
+          <h2><span id="hud-level-name">Level 1 progress</span><output id="hud-progress-count">0/3</output></h2>
+          <ol id="hud-checkpoints" class="checkpoint-list"></ol>
           <p id="tutorial-tip" class="hud-detail">Move with A/D, then jump onto the conveyor.</p>
         </article>
       </section>

@@ -2,9 +2,9 @@
 
 const INERTIA_RESPONSE = 4.5; // How quickly gears chase their target angular velocity
 
-export function createGearSystem() {
-  // The rheostat drives a compact three-gear train.
-  return [
+export function createGearSystem(levelId = 1) {
+  // The rheostat drives a compact train in the tutorial and a linked train in level 2.
+  const gears = [
     {
       id: "driver",
       x: 150,
@@ -39,6 +39,34 @@ export function createGearSystem() {
       coupling: "mesh",
     },
   ];
+
+  if (levelId === 2) {
+    gears.push(
+      {
+        id: "follower",
+        x: 690,
+        y: 132,
+        r: 30,
+        teeth: 10,
+        angle: 0,
+        omega: 0,
+        parent: "idlerB",
+        coupling: "belt",
+      },
+      {
+        id: "output",
+        x: 744,
+        y: 158,
+        r: 26,
+        teeth: 9,
+        angle: 0,
+        omega: 0,
+        parent: "follower",
+        coupling: "mesh",
+      }
+    );
+  }
+  return gears;
 }
 
 export function updateGearSystem(gears, speedScale, dt, emergencyStop = false) {
@@ -120,6 +148,30 @@ function drawGear(ctx, gear) {
 }
 
 export function renderGearSystem(ctx, gears) {
+  const byId = new Map(gears.map((gear) => [gear.id, gear]));
+  for (const gear of gears) {
+    if (gear.coupling !== "belt") {
+      continue;
+    }
+    const parent = byId.get(gear.parent);
+    if (!parent) {
+      continue;
+    }
+
+    ctx.save();
+    ctx.strokeStyle = "rgba(63, 42, 21, 0.5)";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8, 6]);
+    ctx.lineDashOffset = -parent.angle * parent.r;
+    ctx.beginPath();
+    ctx.moveTo(parent.x, parent.y - parent.r * 0.55);
+    ctx.lineTo(gear.x, gear.y - gear.r * 0.55);
+    ctx.moveTo(parent.x, parent.y + parent.r * 0.55);
+    ctx.lineTo(gear.x, gear.y + gear.r * 0.55);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   for (const gear of gears) {
     drawGear(ctx, gear);
   }
