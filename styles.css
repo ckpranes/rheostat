@@ -59,6 +59,11 @@ body {
   color: #ead7b0;
   font: inherit;
   cursor: pointer;
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+
+.level-select button:hover:not(:disabled) {
+  transform: translateY(-1px);
 }
 
 .level-select button[aria-pressed="true"] {
@@ -215,11 +220,23 @@ body {
 
 .checkpoint-list li.complete {
   color: #42633a;
+  animation: checkpoint-arrive 220ms ease-out;
 }
 
 .checkpoint-list li.complete::before {
   content: "✓ ";
   font-weight: 700;
+}
+
+@keyframes checkpoint-arrive {
+  from {
+    opacity: 0.45;
+    transform: translateX(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 @media (max-width: 640px) {

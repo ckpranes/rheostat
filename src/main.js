@@ -22,6 +22,13 @@ import {
 import { createGearSystem, updateGearSystem, renderGearSystem } from "./gears.js";
 import { isPlayerInGearSafetyZone } from "./collision.js";
 import { updateHud } from "./hud.js";
+import {
+  createEffects,
+  emitJumpInk,
+  emitLandingDust,
+  updateEffects,
+  renderEffects,
+} from "./effects.js";
 
 const INK_DURATION = 90;
 const SPEED_RESPONSE = 8;
@@ -64,6 +71,8 @@ const state = {
   unlockedLevel: 1,
   maxLevel: MAX_LEVEL,
   levelComplete: false,
+  transitionAlpha: 0,
+  effects: createEffects(),
   fps: 0,
   fpsTimer: 0,
   frameCount: 0,
@@ -152,6 +161,8 @@ function selectLevel(levelId) {
   state.rheostat = createRheostat();
   state.gears = createGearSystem(levelId);
   state.player = createPlayer();
+  state.effects = createEffects();
+  state.transitionAlpha = 1;
   input.left = false;
   input.right = false;
   input.jumpPressed = false;
@@ -173,6 +184,7 @@ function selectLevel(levelId) {
 
 function update(dt) {
   state.elapsed += dt;
+  state.transitionAlpha = Math.max(0, state.transitionAlpha - dt * 2.5);
   state.inkRemaining = Math.max(0, state.inkRemaining - dt);
   state.inkOpacity = 0.22 + 0.78 * (state.inkRemaining / INK_DURATION);
   const speedTarget = state.safetyActive ? 0 : state.conveyorSpeedScale;
@@ -181,7 +193,18 @@ function update(dt) {
   if (Math.abs(state.machineSpeedScale - speedTarget) < 0.001) {
     state.machineSpeedScale = speedTarget;
   }
+  const wasGrounded = state.player.grounded;
   updatePlayer(state.player, input, dt, state.machineSpeedScale);
+  if (!wasGrounded && state.player.grounded) {
+    emitLandingDust(
+      state.effects,
+      state.player.x + state.player.w / 2,
+      state.player.y + state.player.h,
+      9
+    );
+  } else if (wasGrounded && state.player.vy < 0) {
+    emitJumpInk(state.effects, state.player.x + state.player.w / 2, state.player.y + state.player.h);
+  }
   updatePuzzleProgress();
   state.safetyActive = isPlayerInGearSafetyZone(state.player, state.gears);
   if (state.safetyActive) {
@@ -189,6 +212,7 @@ function update(dt) {
   }
   updateEnvironment(state, dt);
   updateGearSystem(state.gears, state.machineSpeedScale, dt, state.safetyActive);
+  updateEffects(state.effects, state.player, dt, state.inkOpacity);
   if (state.inkRemaining === 0) {
     state.gameOver = true;
     state.running = false;
@@ -204,8 +228,14 @@ function render() {
   renderEnvironment(ctx, state);
   renderGearSystem(ctx, state.gears);
   renderPlayer(ctx, state.player, state.elapsed);
+  renderEffects(ctx, state.effects);
   renderRheostatDial(ctx, state.rheostat, state.conveyorSpeedScale);
   ctx.restore();
+
+  if (state.transitionAlpha > 0) {
+    ctx.fillStyle = `rgba(28, 22, 17, ${state.transitionAlpha})`;
+    ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+  }
 
   // Minimal ink HUD readout
   ctx.fillStyle = "#3f2a15";

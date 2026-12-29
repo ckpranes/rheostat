@@ -179,6 +179,13 @@ function drawGear(ctx, gear) {
     ctx.stroke();
   }
 
+  ctx.strokeStyle = "#f0cf88";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(gear.r * 0.62, 0);
+  ctx.lineTo(gear.r * 0.84, 0);
+  ctx.stroke();
+
   // Brass axle pin
   ctx.fillStyle = "#b98b40";
   ctx.beginPath();
