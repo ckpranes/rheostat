@@ -3,7 +3,7 @@
 const INERTIA_RESPONSE = 4.5; // How quickly gears chase their target angular velocity
 
 export function createGearSystem(levelId = 1) {
-  // The rheostat drives a compact train in the tutorial and a linked train in level 2.
+  // The rheostat drives a compact tutorial train or linked multi-branch gear trains.
   const gears = [
     {
       id: "driver",
@@ -40,7 +40,7 @@ export function createGearSystem(levelId = 1) {
     },
   ];
 
-  if (levelId === 2) {
+  if (levelId >= 2) {
     gears.push(
       {
         id: "follower",
@@ -62,6 +62,47 @@ export function createGearSystem(levelId = 1) {
         angle: 0,
         omega: 0,
         parent: "follower",
+        coupling: "mesh",
+      }
+    );
+  }
+
+  if (levelId === 3) {
+    gears.push(
+      {
+        id: "idlerC",
+        x: 302,
+        y: 166,
+        r: 22,
+        teeth: 8,
+        inertia: 1.6,
+        angle: 0,
+        omega: 0,
+        parent: "idlerB",
+        coupling: "mesh",
+      },
+      {
+        id: "flywheel",
+        x: 470,
+        y: 218,
+        r: 38,
+        teeth: 12,
+        inertia: 3.2,
+        angle: 0,
+        omega: 0,
+        parent: "idlerB",
+        coupling: "belt",
+      },
+      {
+        id: "countershaft",
+        x: 550,
+        y: 180,
+        r: 24,
+        teeth: 8,
+        inertia: 2.1,
+        angle: 0,
+        omega: 0,
+        parent: "flywheel",
         coupling: "mesh",
       }
     );
@@ -89,7 +130,8 @@ export function updateGearSystem(gears, speedScale, dt, emergencyStop = false) {
     }
 
     // Smooth rotational inertia / momentum transfer
-    const blend = 1 - Math.exp(-INERTIA_RESPONSE * dt);
+    const response = INERTIA_RESPONSE / (gear.inertia || 1);
+    const blend = 1 - Math.exp(-response * dt);
     gear.omega += (targetOmega - gear.omega) * blend;
     gear.angle += gear.omega * dt;
   }

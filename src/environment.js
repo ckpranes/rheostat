@@ -15,9 +15,9 @@ export const levels = {
     ],
     goal: { x: 380, y: 342, w: 200, h: 20, style: "brass" },
     tasks: [
-      "Ride the single conveyor",
-      "Adjust the rheostat",
-      "Reach the center ledge",
+      { type: "conveyor", conveyorIndex: 0, label: "Ride the single conveyor" },
+      { type: "resistance", label: "Adjust the rheostat" },
+      { type: "goal", label: "Reach the center ledge" },
     ],
   },
   2: {
@@ -33,9 +33,31 @@ export const levels = {
     ],
     goal: { x: 700, y: 280, w: 150, h: 18, style: "brass" },
     tasks: [
-      "Ride the lower conveyor",
-      "Transfer to the upper conveyor",
-      "Reach the upper exit ledge",
+      { type: "conveyor", conveyorIndex: 0, label: "Ride the lower conveyor" },
+      { type: "conveyor", conveyorIndex: 1, label: "Transfer to the upper conveyor" },
+      { type: "goal", label: "Reach the upper exit ledge" },
+    ],
+  },
+  3: {
+    title: "Level III — Advanced Gear Puzzle",
+    platforms: [
+      { x: 40, y: 468, w: 880, h: 32, style: "timber" },
+      { x: 350, y: 342, w: 65, h: 16, style: "brass" },
+      { x: 650, y: 266, w: 50, h: 16, style: "brass" },
+      { x: 810, y: 200, w: 110, h: 18, style: "brass" },
+    ],
+    conveyors: [
+      { x: 90, y: 444, w: 240, h: 20, speed: 76, dir: 1, offset: 0 },
+      { x: 430, y: 370, w: 210, h: 18, speed: 94, dir: -1, offset: 0 },
+      { x: 700, y: 300, w: 200, h: 16, speed: 112, dir: 1, offset: 0 },
+    ],
+    goal: { x: 810, y: 200, w: 110, h: 18, style: "brass" },
+    tasks: [
+      { type: "conveyor", conveyorIndex: 0, label: "Ride the lower belt" },
+      { type: "conveyor", conveyorIndex: 1, label: "Transfer to the middle belt" },
+      { type: "conveyor", conveyorIndex: 2, label: "Reach the upper belt" },
+      { type: "reverse", label: "Reverse the rheostat to transfer momentum" },
+      { type: "goal", label: "Land on the final gear-side ledge" },
     ],
   },
 };
@@ -54,7 +76,9 @@ export function loadLevel(levelId) {
   platforms.splice(0, platforms.length, ...level.platforms.map((platform) => ({ ...platform })));
   conveyors.splice(0, conveyors.length, ...level.conveyors.map((conveyor) => ({ ...conveyor })));
   currentLevel = levelId;
-  tutorialLedge = platforms.find((platform) => platform.x === level.goal.x && platform.y === level.goal.y);
+  tutorialLedge = platforms.find(
+    (platform) => platform.x === level.goal.x && platform.y === level.goal.y
+  );
   return level;
 }
 

@@ -1,5 +1,3 @@
-const CHECKPOINT_IDS = ["belt", "rheostat", "ledge"];
-
 function getElement(id) {
   const element = document.getElementById(id);
   if (!element) {
@@ -32,20 +30,44 @@ export function updateHud(state) {
     : "Safety interlock clear";
 
   const completed = state.puzzleProgress.filter(Boolean).length;
-  getElement("hud-progress-count").textContent = `${completed}/${CHECKPOINT_IDS.length}`;
-  CHECKPOINT_IDS.forEach((checkpoint, index) => {
-    getElement(`hud-checkpoint-${checkpoint}`).classList.toggle(
-      "complete",
-      state.puzzleProgress[index]
-    );
+  getElement("hud-level-name").textContent = `Level ${state.levelId} progress`;
+  getElement("hud-progress-count").textContent = `${completed}/${state.level.tasks.length}`;
+  const checkpointList = getElement("hud-checkpoints");
+  if (checkpointList.children.length !== state.level.tasks.length) {
+    while (checkpointList.firstChild) {
+      checkpointList.removeChild(checkpointList.firstChild);
+    }
+    for (const task of state.level.tasks) {
+      const item = document.createElement("li");
+      item.textContent = task.label;
+      checkpointList.appendChild(item);
+    }
+  }
+  Array.from(checkpointList.children).forEach((item, index) => {
+    item.textContent = state.level.tasks[index].label;
+    item.classList.toggle("complete", state.puzzleProgress[index]);
   });
   const nextStep = state.puzzleProgress.indexOf(false);
   const tip = nextStep === -1
-    ? "Tutorial complete! Try reversing or stopping the belt."
-    : [
-        "Move with A/D, then jump onto the conveyor.",
-        "Drag the dial or press Q/E; watch the gears and belt respond.",
-        "Jump from the conveyor onto the center brass ledge.",
-      ][nextStep];
+    ? "Level complete! Select another level or replay this one."
+    : state.levelId === 1
+      ? [
+          "Move with A/D, then jump onto the conveyor.",
+          "Drag the dial or press Q/E; watch the gears and belt respond.",
+          "Jump from the conveyor onto the center brass ledge.",
+        ][nextStep]
+      : state.levelId === 2
+        ? [
+            "Ride the lower lane, then jump the gap to the upper belt.",
+            "The linked gears reverse the upper belt direction.",
+            "Jump from the upper lane to the exit ledge.",
+          ][nextStep]
+        : [
+            "Use the narrow ledge to transfer from the lower belt.",
+            "The large flywheel holds momentum; use the rheostat to time the transfer.",
+            "Carry the motion through the upper belt and gear train.",
+            "Reverse the rheostat, then make the final transfer.",
+            "Reach the elevated exit ledge.",
+          ][nextStep];
   getElement("tutorial-tip").textContent = tip;
 }

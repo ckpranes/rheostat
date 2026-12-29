@@ -4,6 +4,10 @@ import {
   initEnvironment,
   updateEnvironment,
   renderEnvironment,
+  conveyors,
+  currentLevel,
+  levels,
+  loadLevel,
   tutorialLedge,
 } from "./environment.js";
 import { createPlayer, updatePlayer, renderPlayer } from "./player.js";
@@ -44,7 +48,13 @@ const state = {
   inkRemaining: INK_DURATION,
   inkOpacity: 1,
   gameOver: false,
-  puzzleProgress: [false, false, false],
+  levelId: currentLevel,
+  level: levels[currentLevel],
+  visitedConveyors: [],
+  rheostatAdjusted: false,
+  reverseUsed: false,
+  goalReached: false,
+  puzzleProgress: [],
   rheostat: createRheostat(),
   gears: createGearSystem(),
   fps: 0,
@@ -64,26 +74,71 @@ function refreshHud() {
   updateHud({ ...state, inkDuration: INK_DURATION });
 }
 
+function updatePuzzleProgress() {
+  if (state.player.onConveyor) {
+    const conveyorIndex = conveyors.indexOf(state.player.onConveyor);
+    if (conveyorIndex !== -1) {
+      state.visitedConveyors[conveyorIndex] = true;
+    }
+  }
+  const onGoal =
+    state.player.grounded &&
+    state.player.y + state.player.h === tutorialLedge.y &&
+    state.player.x + state.player.w > tutorialLedge.x &&
+    state.player.x < tutorialLedge.x + tutorialLedge.w;
+  state.goalReached = state.goalReached || onGoal;
+  state.puzzleProgress = state.level.tasks.map((task) => {
+    if (task.type === "conveyor") {
+      return Boolean(state.visitedConveyors[task.conveyorIndex]);
+    }
+    if (task.type === "resistance") {
+      return state.rheostatAdjusted;
+    }
+    if (task.type === "reverse") {
+      return state.reverseUsed;
+    }
+    return state.goalReached;
+  });
+}
+
+function selectLevel(levelId) {
+  const level = loadLevel(levelId);
+  state.levelId = levelId;
+  state.level = level;
+  state.elapsed = 0;
+  state.envTime = 0;
+  state.conveyorSpeedScale = 1;
+  state.machineSpeedScale = 1;
+  state.safetyActive = false;
+  state.inkRemaining = INK_DURATION;
+  state.inkOpacity = 1;
+  state.gameOver = false;
+  state.running = true;
+  state.rheostat = createRheostat();
+  state.gears = createGearSystem(levelId);
+  state.player = createPlayer();
+  state.visitedConveyors = conveyors.map(() => false);
+  state.rheostatAdjusted = false;
+  state.reverseUsed = false;
+  state.goalReached = false;
+  state.puzzleProgress = level.tasks.map(() => false);
+  state.lastTime = performance.now();
+
+  document.getElementById("level-title").textContent = level.title;
+  document.querySelectorAll(".level-select button").forEach((button) => {
+    const selected = Number(button.dataset.level) === levelId;
+    button.setAttribute("aria-pressed", String(selected));
+  });
+  refreshHud();
+}
+
 function update(dt) {
   state.elapsed += dt;
   state.inkRemaining = Math.max(0, state.inkRemaining - dt);
   state.inkOpacity = 0.22 + 0.78 * (state.inkRemaining / INK_DURATION);
   const movementSpeedScale = state.safetyActive ? 0 : state.conveyorSpeedScale;
   updatePlayer(state.player, input, dt, movementSpeedScale);
-  if (state.player.onConveyor) {
-    state.puzzleProgress[0] = true;
-  }
-  if (state.rheostat.resistance !== 25) {
-    state.puzzleProgress[1] = true;
-  }
-  const onTutorialLedge =
-    state.player.grounded &&
-    state.player.y + state.player.h === tutorialLedge.y &&
-    state.player.x + state.player.w > tutorialLedge.x &&
-    state.player.x < tutorialLedge.x + tutorialLedge.w;
-  if (onTutorialLedge) {
-    state.puzzleProgress[2] = true;
-  }
+  updatePuzzleProgress();
   state.safetyActive = isPlayerInGearSafetyZone(state.player, state.gears);
   state.machineSpeedScale = state.safetyActive ? 0 : state.conveyorSpeedScale;
   updateEnvironment(state, dt);
@@ -175,6 +230,11 @@ function togglePause() {
 }
 
 window.addEventListener("keydown", (event) => {
+  if (event.code === "Digit1" || event.code === "Digit2" || event.code === "Digit3") {
+    selectLevel(Number(event.code.slice(-1)));
+    return;
+  }
+
   if (event.code === "KeyT" && state.gameOver) {
     state.inkRemaining = INK_DURATION;
     state.inkOpacity = 1;
@@ -194,18 +254,23 @@ window.addEventListener("keydown", (event) => {
   if (event.code === "KeyQ" || event.code === "BracketLeft") {
     state.conveyorSpeedScale = Math.max(-2, Math.round((state.conveyorSpeedScale - 0.25) * 100) / 100);
     state.rheostat.resistance = speedScaleToResistance(state.conveyorSpeedScale);
+    state.rheostatAdjusted = state.rheostatAdjusted || state.rheostat.resistance !== 25;
+    state.reverseUsed = state.reverseUsed || state.conveyorSpeedScale < 0;
     refreshHud();
     return;
   }
   if (event.code === "KeyE" || event.code === "BracketRight") {
     state.conveyorSpeedScale = Math.min(2, Math.round((state.conveyorSpeedScale + 0.25) * 100) / 100);
     state.rheostat.resistance = speedScaleToResistance(state.conveyorSpeedScale);
+    state.rheostatAdjusted = state.rheostatAdjusted || state.rheostat.resistance !== 25;
+    state.reverseUsed = state.reverseUsed || state.conveyorSpeedScale < 0;
     refreshHud();
     return;
   }
   if (event.code === "KeyR") {
     state.conveyorSpeedScale = 1;
     state.rheostat.resistance = speedScaleToResistance(state.conveyorSpeedScale);
+    state.rheostatAdjusted = state.rheostatAdjusted || state.rheostat.resistance !== 25;
     refreshHud();
     return;
   }
@@ -256,6 +321,8 @@ canvas.addEventListener("pointerdown", (event) => {
     canvas.setPointerCapture(event.pointerId);
     setResistanceFromPoint(state.rheostat, pt.x, pt.y);
     state.conveyorSpeedScale = resistanceToSpeedScale(state.rheostat.resistance);
+    state.rheostatAdjusted = state.rheostatAdjusted || state.rheostat.resistance !== 25;
+    state.reverseUsed = state.reverseUsed || state.conveyorSpeedScale < 0;
     refreshHud();
   }
 });
@@ -268,6 +335,8 @@ canvas.addEventListener("pointermove", (event) => {
     canvas.style.cursor = "grabbing";
     setResistanceFromPoint(state.rheostat, pt.x, pt.y);
     state.conveyorSpeedScale = resistanceToSpeedScale(state.rheostat.resistance);
+    state.rheostatAdjusted = state.rheostatAdjusted || state.rheostat.resistance !== 25;
+    state.reverseUsed = state.reverseUsed || state.conveyorSpeedScale < 0;
     refreshHud();
   }
 });
@@ -284,11 +353,16 @@ canvas.addEventListener("wheel", (event) => {
     const step = event.deltaY > 0 ? 5 : -5;
     state.rheostat.resistance = Math.max(0, Math.min(100, state.rheostat.resistance + step));
     state.conveyorSpeedScale = resistanceToSpeedScale(state.rheostat.resistance);
+    state.rheostatAdjusted = state.rheostatAdjusted || state.rheostat.resistance !== 25;
+    state.reverseUsed = state.reverseUsed || state.conveyorSpeedScale < 0;
     refreshHud();
   }
 }, { passive: false });
 
 window.addEventListener("resize", resizeCanvas);
+document.querySelectorAll(".level-select button").forEach((button) => {
+  button.addEventListener("click", () => selectLevel(Number(button.dataset.level)));
+});
 
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) {
