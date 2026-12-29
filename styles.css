@@ -8,10 +8,10 @@
 
 :root {
   color-scheme: dark;
-  --bg: #0f1115;
-  --surface: #171b22;
-  --border: #2a313d;
-  --text: #e6edf3;
+  --bg: #1c1611;
+  --surface: #efe2c6;
+  --border: #5c4328;
+  --text: #f3e8d2;
 }
 
 html,
